@@ -1,56 +1,43 @@
-// Conversão de unidades e cálculo de custo das receitas (DoceGestão)
-// Salvar em: src/lib/custo.ts
+export type UnidadeMedida = 'g' | 'kg' | 'ml' | 'L' | 'un';
 
-export type Unidade = 'g' | 'kg' | 'ml' | 'L' | 'un';
-
-type Familia = 'massa' | 'volume' | 'unidade';
-
-const FAMILIA: Record<Unidade, Familia> = {
-  g: 'massa',
-  kg: 'massa',
-  ml: 'volume',
-  L: 'volume',
-  un: 'unidade',
+// Formata valores em Reais (R$)
+export const formatarMoeda = (valor: number): string => {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 };
 
-// Fator para a unidade base da família (g, ml, un)
-const FATOR_BASE: Record<Unidade, number> = {
-  g: 1,
-  kg: 1000,
-  ml: 1,
-  L: 1000,
-  un: 1,
+// Converte a quantidade do uso para a mesma unidade cadastrada no estoque
+export const converterUnidade = (
+  quantidade: number,
+  deUnidade: string,
+  paraUnidade: string
+): number | null => {
+  if (deUnidade === paraUnidade) return quantidade;
+
+  // Família de Peso
+  if (deUnidade === 'g' && paraUnidade === 'kg') return quantidade / 1000;
+  if (deUnidade === 'kg' && paraUnidade === 'g') return quantidade * 1000;
+
+  // Família de Volume
+  if (deUnidade === 'ml' && paraUnidade === 'L') return quantidade / 1000;
+  if (deUnidade === 'L' && paraUnidade === 'ml') return quantidade * 1000;
+
+  // Unidades incompatíveis (ex: 'g' para 'ml' ou 'un' para 'kg')
+  return null;
 };
 
-export function unidadesCompativeis(unidade: string): Unidade[] {
-  const familia = FAMILIA[unidade as Unidade];
-  if (!familia) return [];
-  return (Object.keys(FAMILIA) as Unidade[]).filter((u) => FAMILIA[u] === familia);
-}
+// Calcula o custo proporcional de um ingrediente usado na receita
+export const calcularCustoIngrediente = (
+  precoEstoque: number,
+  qtdEstoque: number,
+  unidadeEstoque: string,
+  qtdUso: number,
+  unidadeUso: string
+): number | null => {
+  if (!qtdEstoque || qtdEstoque <= 0) return 0;
 
-// Converte quantidade entre unidades; retorna null se forem incompatíveis (ex.: g -> ml)
-export function converter(qtd: number, de: string, para: string): number | null {
-  const a = de as Unidade;
-  const b = para as Unidade;
-  if (!FAMILIA[a] || !FAMILIA[b] || FAMILIA[a] !== FAMILIA[b]) return null;
-  return (qtd * FATOR_BASE[a]) / FATOR_BASE[b];
-}
+  const qtdConvertida = converterUnidade(qtdUso, unidadeUso, unidadeEstoque);
+  if (qtdConvertida === null) return null; // Unidades incompatíveis
 
-export interface ItemEstoque {
-  preco_total: number;
-  quantidade: number;
-  unidade_medida: string;
-}
-
-// Custo de usar `qtd` `unidade` de um item do estoque. Retorna null se não for possível calcular.
-export function custoIngrediente(item: ItemEstoque, qtd: number, unidade: string): number | null {
-  const comprada = Number(item.quantidade);
-  if (!(comprada > 0)) return null;
-  const emUnidadeDoEstoque = converter(qtd, unidade, item.unidade_medida);
-  if (emUnidadeDoEstoque === null) return null;
-  return (Number(item.preco_total) / comprada) * emUnidadeDoEstoque;
-}
-
-export function formatarReais(valor: number): string {
-  return 'R$ ' + valor.toFixed(2).replace('.', ',');
-}
+  const precoPorUnidade = precoEstoque / qtdEstoque;
+  return precoPorUnidade * qtdConvertida;
+};

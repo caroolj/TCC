@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -8,15 +8,16 @@ import {
   TextInput, 
   Modal, 
   Alert, 
-  ActivityIndicator 
+  ActivityIndicator,
+  RefreshControl 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { useFocusEffect } from '@react-navigation/native';
 
 const UNIDADES_MEDIDA = ['g', 'kg', 'ml', 'L', 'un'];
 
-// Lê números no formato brasileiro: "1.000" = mil, "1,5" = um e meio, "1.250,75" = 1250,75
 const lerNumero = (texto: string): number => {
   const t = texto.trim();
   if (!t) return 0;
@@ -29,25 +30,29 @@ const lerNumero = (texto: string): number => {
   return parseFloat(limpo) || 0;
 };
 
+const formatarMoeda = (valor: number): string => {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+};
+
 export default function EstoqueScreen() {
   const { user } = useAuth();
   const [itensEstoque, setItensEstoque] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
 
-  // Estados do formulário de Estoque
   const [nome, setNome] = useState('');
   const [quantidade, setQuantidade] = useState('');
   const [unidadeMedida, setUnidadeMedida] = useState('g');
   const [precoTotal, setPrecoTotal] = useState('');
   const [estoqueMinimo, setEstoqueMinimo] = useState('');
+  
   const [salvando, setSalvando] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
 
   const carregarEstoque = async () => {
     if (!user) return;
     try {
-      setLoading(true);
       const { data, error } = await supabase
         .from('estoque')
         .select('*')
@@ -60,10 +65,18 @@ export default function EstoqueScreen() {
       Alert.alert('Erro', 'Não foi possível carregar o estoque.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
-  useEffect(() => {
+  useFocusEffect(
+    useCallback(() => {
+      carregarEstoque();
+    }, [user])
+  );
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
     carregarEstoque();
   }, [user]);
 
@@ -87,11 +100,13 @@ export default function EstoqueScreen() {
         estoque_minimo: minNum,
       };
 
-      const { error } = editandoId
-        ? await supabase.from('estoque').update(dados).eq('id', editandoId)
-        : await supabase.from('estoque').insert([{ user_id: user?.id, ...dados }]);
-
-      if (error) throw error;
+      if (editandoId) {
+        const { error } = await supabase.from('estoque').update(dados).eq('id', editandoId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('estoque').insert([{ user_id: user?.id, ...dados }]);
+        if (error) throw error;
+      }
 
       setModalVisible(false);
       limparFormulario();
@@ -163,7 +178,18 @@ export default function EstoqueScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        contentContainerStyle={styles.scrollContent} 
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={['#E74C3C']}
+            tintColor="#E74C3C"
+          />
+        }
+      >
         <View style={styles.headerContainer}>
           <Text style={styles.headerTitle}>Controlo de Estoque</Text>
           <Text style={styles.headerSubtitle}>
@@ -183,8 +209,8 @@ export default function EstoqueScreen() {
           </View>
         ) : (
           itensEstoque.map((item) => {
-            const isBaixo = item.quantidade <= item.estoque_minimo && item.estoque_minimo > 0;
-            const precoUnitario = item.quantidade > 0 ? item.preco_total / item.quantidade : 0;
+            const isBaixo = Number(item.quantidade) <= Number(item.estoque_minimo) && Number(item.estoque_minimo) > 0;
+            const precoUnitario = Number(item.quantidade) > 0 ? Number(item.preco_total) / Number(item.quantidade) : 0;
 
             return (
               <View key={item.id} style={[styles.card, isBaixo && styles.cardAlerta]}>
@@ -203,33 +229,35 @@ export default function EstoqueScreen() {
                       {isBaixo && <Text style={styles.alertaTexto}> (⚠️ Abaixo do mínimo!)</Text>}
                     </Text>
                     <Text style={styles.itemPreco}>
-                      Total: R$ {Number(item.preco_total).toFixed(2).replace('.', ',')} ({precoUnitario.toFixed(3).replace('.', ',')} / {item.unidade_medida})
+                      Total: {formatarMoeda(Number(item.preco_total))} ({formatarMoeda(precoUnitario)} / {item.unidade_medida})
                     </Text>
                   </View>
                 </View>
 
-                <TouchableOpacity
-                  style={styles.editIconButton}
-                  onPress={() => abrirEdicao(item)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="pencil-outline" size={18} color="#2C3E50" />
-                </TouchableOpacity>
+                <View style={styles.acoesContainer}>
+                  <TouchableOpacity
+                    style={styles.editIconButton}
+                    onPress={() => abrirEdicao(item)}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="pencil-outline" size={18} color="#2C3E50" />
+                  </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.deleteIconButton}
-                  onPress={() => handleExcluirItem(item.id, item.nome)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="trash-outline" size={18} color="#E74C3C" />
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.deleteIconButton}
+                    onPress={() => handleExcluirItem(item.id, item.nome)}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="trash-outline" size={18} color="#E74C3C" />
+                  </TouchableOpacity>
+                </View>
               </View>
             );
           })
         )}
       </ScrollView>
 
-      {/* Botão Flutuante (FAB) */}
+      {/* Botão Flutuante */}
       <TouchableOpacity 
         style={styles.fab} 
         onPress={() => setModalVisible(true)}
@@ -238,7 +266,7 @@ export default function EstoqueScreen() {
         <Ionicons name="add" size={30} color="#FFF" />
       </TouchableOpacity>
 
-      {/* Modal de Cadastro */}
+      {/* Modal */}
       <Modal visible={modalVisible} animationType="fade" transparent={true}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -297,10 +325,10 @@ export default function EstoqueScreen() {
                 ))}
               </View>
 
-              <Text style={styles.label}>Aviso de Estoque Mínimo em {unidadeMedida} (Opcional)</Text>
+              <Text style={styles.label}>Estoque Mínimo em {unidadeMedida} (Opcional)</Text>
               <TextInput
                 style={styles.input}
-                placeholder={`Mesma unidade acima. Ex: 1 ${unidadeMedida}`}
+                placeholder={`Ex: 1 ${unidadeMedida} (Deixe em branco p/ não avisar)`}
                 placeholderTextColor="#A6ACAF"
                 keyboardType="numeric"
                 value={estoqueMinimo}
@@ -334,7 +362,7 @@ export default function EstoqueScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4F6F7' },
   scrollContent: { padding: 20, paddingBottom: 100 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F4F6F7' },
   headerContainer: { marginBottom: 20 },
   headerTitle: { fontSize: 22, fontWeight: 'bold', color: '#2C3E50' },
   headerSubtitle: { fontSize: 13, color: '#7F8C8D', marginTop: 2 },
@@ -363,8 +391,9 @@ const styles = StyleSheet.create({
   itemDetalhe: { fontSize: 13, color: '#5D6D7E', marginBottom: 2 },
   alertaTexto: { color: '#D35400', fontWeight: 'bold' },
   itemPreco: { fontSize: 12, color: '#16A085', fontWeight: '600' },
-  editIconButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#EAEDED', justifyContent: 'center', alignItems: 'center', marginLeft: 10 },
-  deleteIconButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FDEDEC', justifyContent: 'center', alignItems: 'center', marginLeft: 10 },
+  acoesContainer: { flexDirection: 'row', alignItems: 'center' },
+  editIconButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#EAEDED', justifyContent: 'center', alignItems: 'center', marginLeft: 8 },
+  deleteIconButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FDEDEC', justifyContent: 'center', alignItems: 'center', marginLeft: 8 },
   fab: { 
     position: 'absolute', 
     bottom: 30, 
