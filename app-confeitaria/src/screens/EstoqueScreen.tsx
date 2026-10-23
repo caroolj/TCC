@@ -191,7 +191,7 @@ export default function EstoqueScreen() {
         }
       >
         <View style={styles.headerContainer}>
-          <Text style={styles.headerTitle}>Controlo de Estoque</Text>
+          <Text style={styles.headerTitle}>Controle de Estoque</Text>
           <Text style={styles.headerSubtitle}>
             {itensEstoque.length} {itensEstoque.length === 1 ? 'insumo registado' : 'insumos registados'}
           </Text>

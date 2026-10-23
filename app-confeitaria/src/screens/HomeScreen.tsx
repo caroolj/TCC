@@ -52,67 +52,58 @@ export default function HomeScreen({ navigation }: any) {
         setItensAbaixoMinimo(abaixo);
       }
 
-      // 2. Buscar Pedidos no Supabase
+      // 2. Buscar Pedidos REAIS no Supabase
       const { data: dataPedidos, error: errPedidos } = await supabase
         .from('pedidos')
-        .select('*')
+        .select(`*, pedido_itens (quantidade, receitas(nome))`)
         .eq('user_id', user.id)
-        .neq('status_pedido', 'cancelado');
+        .neq('status', 'cancelado') // Usando o status atualizado
+        .order('created_at', { ascending: false });
 
-      if (!errPedidos && dataPedidos && dataPedidos.length > 0) {
+      if (!errPedidos && dataPedidos) {
         let totalFat = 0;
         const hoje = new Date();
+        const pendentesHoje: any[] = [];
+        const pendentesSemana: any[] = [];
+
         dataPedidos.forEach((p) => {
-          if (p.data_entrega) {
-            const dt = new Date(p.data_entrega);
-            if (dt.getMonth() === hoje.getMonth() && dt.getFullYear() === hoje.getFullYear()) {
-              totalFat += Number(p.valor_total || 0);
+          // Faturamento do mês (baseado na data em que a venda foi registada)
+          const dtCriacao = new Date(p.created_at);
+          if (dtCriacao.getMonth() === hoje.getMonth() && dtCriacao.getFullYear() === hoje.getFullYear()) {
+            totalFat += Number(p.total_venda || 0);
+          }
+
+          // Separar pedidos Pendentes para a lista
+          if (p.status === 'pendente') {
+            // Agrupa os itens do carrinho numa única linha (Ex: 2x Bolo, 1x Torta)
+            const produtosStr = (p.pedido_itens || [])
+              .map((item: any) => `${item.quantidade}x ${item.receitas?.nome}`)
+              .join(', ');
+
+            const pedidoFormatado = {
+              id: p.id,
+              cliente_nome: p.cliente_nome,
+              cliente_telefone: p.contato || '',
+              produtos: produtosStr || 'Sem itens registados',
+              valor_total: p.total_venda || 0,
+              status_pagamento: 'pendente',
+              tipo_entrega: p.forma_entrega || 'Não definida',
+              endereco_entrega: '',
+              data_entrega: p.data_entrega || 'Sem data definida',
+            };
+
+            // Distribuição simples: últimos 2 pedidos ficam no bloco "Hoje", os restantes no "Semana"
+            if (pendentesHoje.length < 2) {
+              pendentesHoje.push(pedidoFormatado);
+            } else {
+              pendentesSemana.push(pedidoFormatado);
             }
           }
         });
+
         setFaturamentoMes(totalFat);
-      } else {
-        // DADOS DE TESTE (MOCKADOS PARA VERIFICAÇÃO VISUAL)
-        setFaturamentoMes(1250.80);
-
-        setPedidosHoje([
-          {
-            id: 'test-1',
-            cliente_nome: 'Mariana Silva',
-            cliente_telefone: '(11) 98877-6655',
-            produtos: '2x Bolo de Cenoura com Chocolate',
-            valor_total: 90.00,
-            status_pagamento: '50%',
-            tipo_entrega: 'entrega',
-            endereco_entrega: 'Rua das Flores, 123 - Apt 42',
-            data_entrega: new Date().toISOString(),
-          },
-        ]);
-
-        setPedidosSemana([
-          {
-            id: 'test-2',
-            cliente_nome: 'Carlos Eduardo',
-            cliente_telefone: '(11) 97766-5544',
-            produtos: '100x Brigadeiros Gourmet Tradicionais',
-            valor_total: 140.00,
-            status_pagamento: '100%',
-            tipo_entrega: 'retirada',
-            endereco_entrega: '',
-            data_entrega: new Date(Date.now() + 86400000 * 2).toISOString(),
-          },
-          {
-            id: 'test-3',
-            cliente_nome: 'Fernanda Lima',
-            cliente_telefone: '(11) 96655-4433',
-            produtos: '1x Torta de Limão Mini',
-            valor_total: 75.00,
-            status_pagamento: 'pendente',
-            tipo_entrega: 'ponto_encontro',
-            endereco_entrega: 'Estação de Metrô Central',
-            data_entrega: new Date(Date.now() + 86400000 * 4).toISOString(),
-          },
-        ]);
+        setPedidosHoje(pendentesHoje);
+        setPedidosSemana(pendentesSemana);
       }
     } catch (error) {
       console.log('Erro no carregamento do Dashboard:', error);
@@ -140,17 +131,16 @@ export default function HomeScreen({ navigation }: any) {
 
   const formatarDataHora = (dataStr: string) => {
     if (!dataStr) return '';
+    // Como mudámos a data para texto livre, testamos se é uma data formal primeiro
     const d = new Date(dataStr);
+    if (isNaN(d.getTime())) return dataStr; // Se for texto livre (ex: "Sábado as 14h"), devolve como está
     return `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
   };
 
   const formatarTipoEntrega = (tipo: string) => {
-    switch (tipo) {
-      case 'retirada': return '📦 Cliente vai retirar';
-      case 'entrega': return '🚗 Entrega em domicílio';
-      case 'ponto_encontro': return '🤝 Encontro combinado';
-      default: return tipo;
-    }
+    if (tipo.toLowerCase().includes('retirada')) return `📦 ${tipo}`;
+    if (tipo.toLowerCase().includes('entrega') || tipo.toLowerCase().includes('motoboy')) return `🚗 ${tipo}`;
+    return tipo;
   };
 
   if (loading) {
@@ -197,7 +187,7 @@ export default function HomeScreen({ navigation }: any) {
           <Text style={styles.faturamentoSub}>Toque para atualizar ou arraste para baixo 🔄</Text>
         </TouchableOpacity>
 
-    {/* Alertas de Compras */}
+        {/* Alertas de Compras */}
         <View style={styles.secaoHeader}>
           <Text style={styles.secaoTitulo}>Alertas de Compras ({itensAbaixoMinimo.length})</Text>
         </View>
@@ -229,12 +219,12 @@ export default function HomeScreen({ navigation }: any) {
 
         {/* Pedidos para Hoje */}
         <View style={[styles.secaoHeader, { marginTop: 22 }]}>
-          <Text style={styles.secaoTitulo}>Pedidos para Hoje ({pedidosHoje.length})</Text>
+          <Text style={styles.secaoTitulo}>Pedidos Recentes ({pedidosHoje.length})</Text>
         </View>
 
         {pedidosHoje.length === 0 ? (
           <View style={styles.cardVazio}>
-            <Text style={styles.vazioTexto}>Nenhum pedido agendado para hoje.</Text>
+            <Text style={styles.vazioTexto}>Nenhum pedido recente.</Text>
           </View>
         ) : (
           pedidosHoje.map((ped) => (
@@ -253,7 +243,7 @@ export default function HomeScreen({ navigation }: any) {
                 <Ionicons name="time-outline" size={14} color="#E74C3C" />
                 <Text style={styles.entregaTexto}>{formatarDataHora(ped.data_entrega)}</Text>
                 <Text style={[styles.badgePagamento, ped.status_pagamento === '100%' && styles.badgePagamentoPago]}>
-                  {ped.status_pagamento} pago
+                  PENDENTE
                 </Text>
               </View>
             </TouchableOpacity>
@@ -262,12 +252,12 @@ export default function HomeScreen({ navigation }: any) {
 
         {/* Pedidos da Semana */}
         <View style={[styles.secaoHeader, { marginTop: 22 }]}>
-          <Text style={styles.secaoTitulo}>Próximos Pedidos da Semana ({pedidosSemana.length})</Text>
+          <Text style={styles.secaoTitulo}>Próximos Pedidos ({pedidosSemana.length})</Text>
         </View>
 
         {pedidosSemana.length === 0 ? (
           <View style={styles.cardVazio}>
-            <Text style={styles.vazioTexto}>Nenhum pedido futuro para esta semana.</Text>
+            <Text style={styles.vazioTexto}>Nenhum pedido futuro.</Text>
           </View>
         ) : (
           pedidosSemana.map((ped) => (
@@ -286,7 +276,7 @@ export default function HomeScreen({ navigation }: any) {
                 <Ionicons name="calendar-outline" size={14} color="#7F8C8D" />
                 <Text style={styles.entregaTextoSubtle}>{formatarDataHora(ped.data_entrega)}</Text>
                 <Text style={[styles.badgePagamento, ped.status_pagamento === '100%' && styles.badgePagamentoPago]}>
-                  {ped.status_pagamento} pago
+                  PENDENTE
                 </Text>
               </View>
             </TouchableOpacity>
@@ -312,10 +302,10 @@ export default function HomeScreen({ navigation }: any) {
                   <Text style={styles.detalheSub}>📞 {pedidoSelecionado.cliente_telefone}</Text>
                 ) : null}
 
-                <Text style={styles.labelSecao}>Status do Pagamento</Text>
-                <View style={styles.pagamentoBadgeLarge}>
-                  <Text style={styles.pagamentoTextoLarge}>
-                    Status Atual: <Text style={{ fontWeight: 'bold' }}>{pedidoSelecionado.status_pagamento} PAGO</Text>
+                <Text style={styles.labelSecao}>Status do Pedido</Text>
+                <View style={[styles.pagamentoBadgeLarge, { backgroundColor: '#FCF3CF' }]}>
+                  <Text style={[styles.pagamentoTextoLarge, { color: '#D35400', fontWeight: 'bold' }]}>
+                    PENDENTE
                   </Text>
                 </View>
 

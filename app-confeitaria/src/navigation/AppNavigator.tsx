@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import HomeScreen from '../screens/HomeScreen';
 import EstoqueScreen from '../screens/EstoqueScreen';
 import ReceitasScreen from '../screens/ReceitasScreen';
+import PedidosScreen from '../screens/PedidosScreen';
 
 const Drawer = createDrawerNavigator();
 
@@ -84,6 +85,15 @@ export default function AppNavigator() {
         options={{
           title: 'Receitas',
           drawerIcon: ({ color, size }) => <Ionicons name="book-outline" size={size} color={color} />
+        }}
+      />
+
+      <Drawer.Screen 
+        name="Pedidos" 
+        component={PedidosScreen} 
+        options={{
+          title: 'Pedidos',
+          drawerIcon: ({ color, size }) => <Ionicons name="receipt-outline" size={size} color={color} />
         }}
       />
     </Drawer.Navigator>
