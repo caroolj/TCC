@@ -15,6 +15,8 @@ import { useAuth } from '../context/AuthContext';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
 import { formatarMoeda } from '../lib/custo';
+import { STATUS_EM_ANDAMENTO, STATUS_INFO, StatusPedido, normalizarStatus } from '../lib/statusPedido';
+import { textoEntrega } from '../lib/entrega';
 
 export default function HomeScreen({ navigation }: any) {
   const { user } = useAuth();
@@ -75,7 +77,7 @@ export default function HomeScreen({ navigation }: any) {
             }
           }
           // Separar pedidos Pendentes para a lista
-          if (p.status === 'pendente') {
+           if (STATUS_EM_ANDAMENTO.includes(normalizarStatus(p.status))) {
             // Agrupa os itens do carrinho numa única linha (Ex: 2x Bolo, 1x Torta)
             const produtosStr = (p.pedido_itens || [])
               .map((item: any) => `${item.quantidade}x ${item.receitas?.nome}`)
@@ -90,7 +92,8 @@ export default function HomeScreen({ navigation }: any) {
               status_pagamento: 'pendente',
               tipo_entrega: p.forma_entrega || 'Não definida',
               endereco_entrega: '',
-              data_entrega: p.data_entrega || 'Sem data definida',
+              status: normalizarStatus(p.status),
+              data_entrega: textoEntrega(p, 'Sem data definida'),
             };
 
             // Distribuição simples: últimos 2 pedidos ficam no bloco "Hoje", os restantes no "Semana"
@@ -151,6 +154,9 @@ export default function HomeScreen({ navigation }: any) {
       </View>
     );
   }
+
+  const infoSel = pedidoSelecionado ? STATUS_INFO[pedidoSelecionado.status as StatusPedido] : null;  
+
 
   return (
     <View style={styles.container}>
@@ -303,12 +309,12 @@ export default function HomeScreen({ navigation }: any) {
                   <Text style={styles.detalheSub}>📞 {pedidoSelecionado.cliente_telefone}</Text>
                 ) : null}
 
-                <Text style={styles.labelSecao}>Status do Pedido</Text>
-                <View style={[styles.pagamentoBadgeLarge, { backgroundColor: '#FCF3CF' }]}>
-                  <Text style={[styles.pagamentoTextoLarge, { color: '#D35400', fontWeight: 'bold' }]}>
-                    PENDENTE
+               <View style={[styles.pagamentoBadgeLarge, { backgroundColor: infoSel?.fundo ?? '#FCF3CF' }]}>
+                <Text style={[styles.pagamentoTextoLarge, { color: infoSel?.cor ?? '#D35400', fontWeight: 'bold' }]}>
+                {(infoSel?.label ?? 'Recebido').toUpperCase()}
                   </Text>
-                </View>
+                    </View>
+
 
                 <Text style={styles.labelSecao}>Entrega</Text>
                 <Text style={styles.detalheInfo}>{formatarTipoEntrega(pedidoSelecionado.tipo_entrega)}</Text>
