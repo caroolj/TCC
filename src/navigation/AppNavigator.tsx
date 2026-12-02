@@ -11,6 +11,12 @@ import PedidosScreen from '../screens/PedidosScreen';
 import FinanceiroScreen from '../screens/FinanceiroScreen';
 import AnalisesScreen from '../screens/AnalisesScreen';
 
+import ClientesScreen from '../screens/ClientesScreen';
+import ClienteDetalheScreen from '../screens/ClienteDetalheScreen';
+import EncomendasScreen from '../screens/EncomendasScreen';
+import NovaEncomendaScreen from '../screens/NovaEncomendaScreen';
+import EncomendaDetalheScreen from '../screens/EncomendaDetalheScreen';
+
 const Drawer = createDrawerNavigator();
 
 // Componente personalizado para organizar o menu e jogar o "Sair" para o rodapé
@@ -98,6 +104,18 @@ export default function AppNavigator() {
           drawerIcon: ({ color, size }) => <Ionicons name="receipt-outline" size={size} color={color} />
         }}
       />
+
+      <Drawer.Screen name="Encomendas" component={EncomendasScreen}
+         options={{ title: 'Encomendas', drawerIcon: ({ color, size }) => <Ionicons name="calendar-outline" size={size} color={color} /> }} />
+            <Drawer.Screen name="Clientes" component={ClientesScreen}
+                options={{ title: 'Clientes', drawerIcon: ({ color, size }) => <Ionicons name="people-outline" size={size} color={color} /> }} />
+
+        {/* telas internas: ficam fora do menu lateral */}
+      <Drawer.Screen name="ClienteDetalhe" component={ClienteDetalheScreen} options={{ drawerItemStyle: { display: 'none' } }} />
+      <Drawer.Screen name="NovaEncomenda" component={NovaEncomendaScreen} options={{ drawerItemStyle: { display: 'none' } }} />
+      <Drawer.Screen name="EncomendaDetalhe" component={EncomendaDetalheScreen} options={{ drawerItemStyle: { display: 'none' } }} />
+
+
 
       <Drawer.Screen
         name="Financeiro"
