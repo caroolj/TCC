@@ -140,16 +140,16 @@ export default function FinanceiroScreen() {
             <Linha label="Custos fixos" valor={dre.custos_fixos} negativo />
             <View style={styles.divisor} />
             <View style={styles.dreRow}>
-              <Text style={[styles.dreLabel, styles.forte]}>Lucro líquido real</Text>
+              <Text style={[styles.dreLabel, styles.forte]}>Resultado estimado</Text>
               <Text style={[styles.lucro, { color: lucroPositivo ? '#27AE60' : '#E74C3C' }]}>
                 {brl(dre.lucro_liquido)}
               </Text>
             </View>
             <Text style={styles.sub}>
-              {dre.pedidos_entregues} pedido(s) pago(s)
+              {dre.pedidos_pagos} pedido(s) pago(s)
               {dre.margem_liquida != null ? ` • margem líquida ${dre.margem_liquida.toFixed(1)}%` : ''}
             </Text>
-            {dre.pedidos_entregues === 0 && (
+            {dre.pedidos_pagos === 0 && (
               <Text style={styles.aviso}>Nenhum pedido pago neste período.</Text>
             )}
           </>
@@ -202,7 +202,7 @@ export default function FinanceiroScreen() {
         refreshing={isLoading}
         onRefresh={refrescar}
         ListEmptyComponent={
-          !isLoading ? <Text style={styles.empty}>Nenhum custo cadastrado.</Text> : null
+        !isLoading ? <Text style={styles.empty}>Nenhum custo cadastrado.</Text> : <></>
         }
         renderItem={({ item }) => (
           <View style={styles.row}>
