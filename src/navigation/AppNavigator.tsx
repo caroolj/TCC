@@ -16,6 +16,8 @@ import ClienteDetalheScreen from '../screens/ClienteDetalheScreen';
 import EncomendasScreen from '../screens/EncomendasScreen';
 import NovaEncomendaScreen from '../screens/NovaEncomendaScreen';
 import EncomendaDetalheScreen from '../screens/EncomendaDetalheScreen';
+import FluxoCaixaScreen from '../screens/FluxoCaixaScreen';
+
 
 const Drawer = createDrawerNavigator();
 
@@ -134,6 +136,12 @@ export default function AppNavigator() {
           drawerIcon: ({ color, size }) => <Ionicons name="bar-chart-outline" size={size} color={color} />
         }}
       />
+
+        <Drawer.Screen 
+        name="FluxoCaixa" 
+        component={FluxoCaixaScreen}
+        options={{ title: 'Fluxo de Caixa', 
+        drawerIcon: ({ color, size }) => <Ionicons name="wallet-outline" size={size} color={color} /> }} />
 
     </Drawer.Navigator>
   );

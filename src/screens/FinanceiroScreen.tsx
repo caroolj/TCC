@@ -10,6 +10,8 @@ import {
 } from '../services/custosFixosService';
 import { obterDRE } from '../services/dreService';
 import { CATEGORIAS, CategoriaCusto } from '../types/financeiro';
+import { AvisoLucroEstimado } from '../components/financeiro/AvisoLucroEstimado';
+import { ROTULO_LUCRO_ESTIMADO } from '../lib/textosFinanceiros';
 
 const brl = (v: number) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -128,7 +130,7 @@ export default function FinanceiroScreen() {
 
       {/* DRE simplificado */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Resultado do período</Text>
+        <Text style={styles.cardTitle}>Resultado do período (estimativa)</Text>
         {carregandoDre ? (
           <ActivityIndicator color="#E74C3C" style={{ marginVertical: 16 }} />
         ) : erroDre ? (
@@ -136,25 +138,28 @@ export default function FinanceiroScreen() {
         ) : dre ? (
           <>
             <Linha label="Faturamento (pedidos entregues)" valor={dre.faturamento} />
-            <Linha label="Custos de insumos" valor={dre.custos_variaveis} negativo />
-            <Linha label="Custos fixos" valor={dre.custos_fixos} negativo />
+            <Linha label="Custos de insumos (estimados)" valor={dre.custos_variaveis} negativo />
+            <Linha label="Custos fixos (rateio do período)" valor={dre.custos_fixos} negativo />
             <View style={styles.divisor} />
             <View style={styles.dreRow}>
-              <Text style={[styles.dreLabel, styles.forte]}>Lucro líquido real</Text>
+              <Text style={[styles.dreLabel, styles.forte]}>{ROTULO_LUCRO_ESTIMADO}</Text>
               <Text style={[styles.lucro, { color: lucroPositivo ? '#27AE60' : '#E74C3C' }]}>
                 {brl(dre.lucro_liquido)}
               </Text>
             </View>
             <Text style={styles.sub}>
-              {dre.pedidos_entregues} pedido(s) pago(s)
-              {dre.margem_liquida != null ? ` • margem líquida ${dre.margem_liquida.toFixed(1)}%` : ''}
+              {dre.pedidos_entregues} pedido(s) entregue(s)
+              {dre.margem_liquida != null ? ` • margem estimada ${dre.margem_liquida.toFixed(1)}%` : ''}
             </Text>
             {dre.pedidos_entregues === 0 && (
-              <Text style={styles.aviso}>Nenhum pedido pago neste período.</Text>
+              <Text style={styles.aviso}>Nenhum pedido entregue neste período.</Text>
             )}
           </>
         ) : null}
       </View>
+
+      {/* Aviso: o resultado acima é uma estimativa */}
+      <AvisoLucroEstimado />
 
       {/* Custos fixos */}
       <View style={styles.card}>
