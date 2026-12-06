@@ -1,0 +1,61 @@
+PASS S0 receita criada via camada de dados
+PASS S1 listarReceitas devolve só as do usuário
+PASS C1 criarCliente aplica trim e telefone
+PASS C2 nome vazio é recusado antes do banco
+PASS C3 duplicidade por nome (sem acento/caixa) detectada
+PASS C4 duplicidade por telefone detectada
+PASS C5 ignora o próprio cliente na edição
+PASS C6 duplicidade NÃO impede o cadastro (só alerta)
+PASS C7 busca por nome sem acento
+PASS C8 busca por telefone (dígitos)
+PASS C9 arquivado some da lista padrão
+PASS C10 arquivado aparece com incluirArquivados
+PASS C11 reativar volta à lista
+PASS E0 payload de itens montado (BR decimal)
+PASS E1 criarEncomenda + idempotência (mesma chave = mesma encomenda)
+PASS E2 detalhe: número visual, total e itens
+PASS E3 entrega: endereço gravado
+PASS E4 snapshot do cliente
+PASS E5 entrega sem endereço recusada pelo banco
+PASS E6 retirada ignora endereço
+PASS E7 lista em aberto traz as 2 encomendas
+PASS E8 busca por número visual "#2"
+PASS E9 busca por nome do cliente
+PASS E10 busca com caracteres especiais não quebra a consulta
+PASS F0 valor do sinal = 50% arredondado (167,75)
+PASS F1 sinal registrado e idempotente
+PASS F2 recebido 167,75 / saldo 167,75 / parcial
+PASS F3 itens bloqueados após pagamento (mensagem do banco)
+PASS F4 pagamento complementar quita (tipo final)
+PASS F5 acima do saldo recusado
+PASS F6 anulação mantém o registro e reabre o saldo
+PASS G1 entregar com saldo: erro SALDO_PENDENTE com código
+PASS G2 entregue com saldo confirmado; saldo segue pendente
+PASS G3 desfazer entrega volta para pronta
+PASS H1 cancelar com recebido divergente: erro RECEBIDO_DIVERGENTE
+PASS H2 cancelada: retido 167,75, previsão 100, pendente 100
+PASS H3 devolução 60: devolvido 60, retido 107,75, pendente 40
+PASS H4 alterar previsão para 120
+PASS H5 encerrar previsão
+PASS H6 anular devolução devolve o valor ao retido
+PASS H7 sem recebimento após cancelamento
+PASS H8 cancelada é final
+PASS H9 histórico completo e em ordem
+PASS H10 todos os eventos reais do histórico têm texto amigável
+   linha do tempo: Encomenda criada | Recebimento de R$ 167,75 | Recebimento de R$ 167,75 | Recebimento de R$ 167,75 anulado | Status: Aguardando confirmação → Confirmada | Status: Confirmada → Em produção | Status: Em produção → Pronta | Status: Pronta → Entregue | Entrega desfeita | Encomenda cancelada | Previsão de devolução definida: R$ 100,00 | Devolução de R$ 60,00 | Previsão de devolução alterada: R$ 100,00 → R$ 120,00 | Previsão de devolução encerrada | Devolução de R$ 60,00 anulada
+PASS K1 encomendas do cliente listadas
+PASS K2 resumo do cliente
+PASS K3 cliente com encomendas continua arquivável (não excluído)
+PASS I1 B não vê clientes de A
+PASS I2 B não vê encomendas de A
+PASS I3 B não abre encomenda de A
+PASS I4 B não registra pagamento em encomenda de A
+PASS I5 B não vê receitas de A
+PASS I6 B não abre cliente de A
+PASS U1 parseNumero: formatos BR/US
+PASS U2 montarItensPayload valida
+PASS U3 status: próximo/anterior
+PASS U4 formatarDataHora
+PASS U5 uuidCurto
+
+TOTAL 58 PASS 58 FAIL 0

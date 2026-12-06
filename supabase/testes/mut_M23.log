@@ -1,0 +1,58 @@
+
+== F-PEDIDOS: entregue = 100% pago (testes obrigatórios 1-4)
+PASS 1 Pedido ENTREGUE gera entrada de 100% de total_venda (200), não de valor_total (150) 
+PASS 1b a entrada é datada em entregue_em (data efetiva da entrega) 
+PASS 1c nenhum registro de pagamento extra: só 1 linha em movimentacoes_caixa para o pedido 
+PASS 2 atualizar/consultar/reabrir NÃO duplica: continua 1 entrada e 1 evento ativo 
+PASS 2b índice único barra segunda entrada para o mesmo evento (direto no banco) 
+PASS 2c dois eventos ativos para o mesmo pedido são barrados 
+PASS 3c a entrada automática não pode ser anulada à mão (só desfazendo a entrega) 
+PASS 3 desfazer entrega: entrada original preservada + estorno; efeito líquido 0 
+PASS 3b evento original fica 'revertido' (não apagado) 
+PASS 3d reversão repetida não duplica o estorno 
+PASS 4 nova entrega gera NOVA entrada (novo evento) e preserva o histórico anterior 
+PASS 4b dois eventos: 1 revertido (histórico) e 1 ativo 
+PASS 4c cada entrada aponta para o seu próprio evento 
+
+== F-ENCOMENDAS: modelo financeiro aprovado intacto (testes obrigatórios 5-12)
+PASS 5-pre encomenda cadastrada sem pagamento: nenhuma linha no caixa 
+PASS 5 sinal fixo 50% gera entrada de 100 (origem encomenda) 
+PASS 6 pagamento antecipado 100% gera entrada de 200 
+PASS 7 pagamentos parciais/complementares: cada recebimento é uma entrada individual (3) 
+PASS 9 devolução PREVISTA (120) não vira saída 
+PASS 8 devolução EFETIVA vira uma saída (70); a previsão restante não conta 
+PASS 10 cancelamento SEM devolução: nenhuma saída fictícia criada 
+PASS 11 valor retido permanece como entrada (cancelamento não apaga pagamentos) 
+PASS 12 mesma chave: pagamento de encomenda não duplica 
+PASS 12b …e há exatamente 2 entradas (sinal + complementar) 
+PASS 12c encomenda ENTREGUE com saldo pendente NÃO é tratada como paga: caixa = só o recebido (100) 
+PASS 12d e a entrega da encomenda não gerou nenhuma entrada de pedido/automática 
+
+== F-DESPESAS: compras, consumo e custos fixos (testes obrigatórios 13-17)
+PASS 13 compra de insumo paga = saída efetiva (60) com insumo, quantidade, categoria, forma 
+PASS 13b estoque atualizado pela compra: 8 kg / R$100 (40+60), 1 movimento 'compra' 
+Traceback (most recent call last):
+  File "/home/claude/test/run_all.py", line 4, in <module>
+    for m in mods: importlib.import_module(m)
+                   ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1404, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1369, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1340, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 1027, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/claude/test/t_f.py", line 141, in <module>
+    pc = pedx(D, 90, [(r_, 3)], "Dani"); entregar(pc)
+                                         ~~~~~~~~^^^^
+  File "/home/claude/test/runner.py", line 69, in entregar
+    if rc: raise Exception(err)
+           ^^^^^^^^^^^^^^^^^^^^
+Exception: ERROR:  ESTOQUE_INSUFICIENTE: não há estoque suficiente para concluir a entrega. Insumos: Farinha (necessário 600 kg, disponível 8 kg; faltam 592 kg). Nenhuma baixa foi feita.
+CONTEXT:  PL/pgSQL function h_baixar_estoque(uuid) line 38 at RAISE
+PL/pgSQL function h_registrar_entrega_pedido(pedidos,boolean) line 49 at assignment
+SQL statement "SELECT public.h_registrar_entrega_pedido(new, false)"
+PL/pgSQL function pedidos_apos_status() line 9 at PERFORM
+

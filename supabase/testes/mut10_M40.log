@@ -1,0 +1,72 @@
+
+== G1 Encomenda entregue entra no DRE
+PASS 1 faturamento = soma dos itens (250), custo pela ficha técnica (60), 1 entrega 
+PASS 1b item sem receita conta no faturamento e NÃO no custo (comportamento igual ao dos Pedidos) 
+PASS 1c dre_encomendas_periodo isolado bate: 250 | 60 | 1 
+PASS 1d lucro = faturamento − custos variáveis − custos fixos (sem fixos: 190) 
+PASS 1e margem = lucro/faturamento (76.00%) 
+
+== G2 Pedido + Encomenda somam, sem contar 2x
+PASS 2 faturamento 180 (100 pedido + 80 encomenda), custo 60, 2 entregas 
+PASS 2b só o pedido seria 100 (versão original da função): a diferença é exatamente a encomenda 
+
+== G3 Só ENTREGUE entra
+PASS 3 aguardando, confirmada, em produção, pronta e cancelada (com sinal retido) NÃO entram no DRE 
+
+== G4 Desfazer entrega e re-entrega
+PASS 4 entregue: entra (100) 
+PASS 4b entrega desfeita: sai do DRE 
+PASS 4c entregue de novo: volta UMA vez, na nova data 
+
+== G5 Período e fuso (America/Sao_Paulo)
+PASS 5 23:30 de 28/02 (BRT) entra em fevereiro; 00:10 de 01/03 entra em março 
+PASS 5b período inválido continua dando erro 
+PASS 5c dre_encomendas_periodo com período inválido também dá erro 
+
+== G6 Custos fixos inalterados
+PASS 6 custos fixos e meses equivalentes iguais aos da função original 
+PASS 6b lucro estimado = 100 − 30 − 300 = −230 (estimativa; não é saldo de caixa) 
+
+== G7 Fluxo de Caixa e DRE independentes
+PASS 7 encomenda entregue com só 50 recebidos: DRE conta a venda (100); caixa conta só o recebido (50) 
+PASS 7b novo recebimento da encomenda não altera o DRE (faturamento é pela venda entregue) 
+
+== G8 Equivalência: sem Encomendas, resultado = função original
+PASS 8 dre_periodo nova == original em 4 períodos (todas as colunas) 
+PASS 8b faturamento_periodo nova == original (semana) 
+PASS 8c-day faturamento_periodo nova == original (day) 
+PASS 8c-month faturamento_periodo nova == original (month) 
+PASS 8d insumos_giro nova == original quando só há Pedidos 
+PASS 8e usuário sem nada: tudo zero, igual ao original 
+
+== G9 faturamento_periodo soma Pedidos + Encomendas
+PASS 9 por dia: 03/02 = 160 (1 pedido + 1 encomenda → 2); 17/02 = 25 (1) 
+PASS 9b por mês: 185 / 3 
+PASS 9c soma da série == faturamento do DRE no mesmo período (Análises coerente) 
+
+== G10 insumos_giro e itens múltiplos
+PASS 10 encomenda com 3 itens: faturamento 200+270+10 = 480 e contada 1 vez (+1 pedido) 
+PASS 10b custo variável = (1 + 2) × 30 + 3 × 30 = 180 (itens sem receita não custam) 
+PASS 10c consumo estimado: farinha 900 g, leite 1.5 l, ovos 6 un (Pedido + Encomenda) 
+PASS 10d insumos_giro não mexe no estoque (leitura) 
+
+== G11 Isolamento entre usuários (RLS)
+PASS 11 outro usuário não vê a encomenda no DRE (faturamento 0) 
+PASS 11b nem em dre_encomendas_periodo, nem no gráfico, nem no giro 
+PASS 11c anônimo não executa dre_encomendas_periodo 
+
+== G12 Estoque insuficiente bloqueia a entrega: encomenda não entra no DRE
+PASS 12 entrega bloqueada por estoque insuficiente 
+PASS 12b e a encomenda (não entregue) não aparece no DRE 
+
+== G13 Histórico: encomenda já entregue antes da migration passa a contar
+PASS 13 entregue em período passado entra nesse período (muda o histórico do Lucro Estimado, como combinado) 
+
+== G14 Migration 10 é só de funções (segurança do histórico)
+PASS 14 sem DROP, DELETE, UPDATE, INSERT, TRUNCATE, ALTER TABLE ou CREATE TABLE 
+PASS 14b só CREATE OR REPLACE FUNCTION + GRANT/REVOKE 
+PASS 14c sem ALTER FUNCTION e sem tocar em triggers/policies/views (só substitui as 3 funções do DRE e cria 1) 
+PASS 14d nenhum uso de total_venda/valor_total de Encomenda (Encomenda não tem esses campos) 
+PASS 14e nome 'Lucro Líquido Real' ausente 
+
+TOTAL 42  PASS 42  FAIL 0

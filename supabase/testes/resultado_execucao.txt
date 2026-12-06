@@ -1,0 +1,580 @@
+
+== G1 Isolamento entre confeiteiros
+PASS 1.1.clientes B não enxerga clientes de A 
+PASS 1.1.encomendas B não enxerga encomendas de A 
+PASS 1.1.encomenda_itens B não enxerga encomenda_itens de A 
+PASS 1.1.encomenda_historico B não enxerga encomenda_historico de A 
+PASS 1.1.pagamentos B não enxerga pagamentos de A 
+PASS 1.1.devolucoes B não enxerga devolucoes de A 
+PASS 1.1.vw_encomendas_resumo B não enxerga vw_encomendas_resumo de A 
+PASS 1.1.vw_movimentacoes_caixa B não enxerga vw_movimentacoes_caixa de A 
+PASS 1.1.vw_clientes_resumo B não enxerga vw_clientes_resumo de A 
+PASS 1.1.x B vê apenas o que é seu (clientes=1) 
+PASS 1.2 B não cria encomenda usando cliente de A 
+PASS 1.3a B não registra pagamento em encomenda de A 
+PASS 1.3b B não anula pagamento de A 
+PASS 1.3c B não cancela encomenda de A 
+PASS 1.3d B não altera status de encomenda de A 
+PASS 1.3e B não altera itens de encomenda de A 
+PASS 1.3f B não registra devolução em encomenda de A 
+PASS 1.3g B não define previsão em encomenda de A 
+PASS 1.3h B não altera dados de encomenda de A 
+PASS 1.3i B não desfaz entrega de A 
+PASS 1.4a B não insere cliente em nome de A (RLS) 
+PASS 1.4b B não altera cliente de A (0 linhas) 
+PASS 1.4c B não exclui cliente de A (0 linhas) 
+PASS 1.5 B não usa receita de A em item 
+PASS 1.6a anon não lê encomendas 
+PASS 1.6b anon não executa RPC 
+PASS 1.7 RPC sem login (sem auth.uid) é recusada 
+PASS 1.8a FK composta: encomenda com cliente de outro usuário 
+PASS 1.8b FK composta: pagamento com user_id diferente da encomenda 
+PASS 1.8c FK composta: item com user_id diferente da encomenda 
+PASS 1.9.encomendas.ins escrita direta (INSERT) em encomendas negada ao app 
+PASS 1.9.encomendas.upd escrita direta (UPDATE) em encomendas negada ao app 
+PASS 1.9.encomendas.del escrita direta (DELETE) em encomendas negada ao app 
+PASS 1.9.encomenda_itens.ins escrita direta (INSERT) em encomenda_itens negada ao app 
+PASS 1.9.encomenda_itens.upd escrita direta (UPDATE) em encomenda_itens negada ao app 
+PASS 1.9.encomenda_itens.del escrita direta (DELETE) em encomenda_itens negada ao app 
+PASS 1.9.encomenda_historico.ins escrita direta (INSERT) em encomenda_historico negada ao app 
+PASS 1.9.encomenda_historico.upd escrita direta (UPDATE) em encomenda_historico negada ao app 
+PASS 1.9.encomenda_historico.del escrita direta (DELETE) em encomenda_historico negada ao app 
+PASS 1.9.pagamentos.ins escrita direta (INSERT) em pagamentos negada ao app 
+PASS 1.9.pagamentos.upd escrita direta (UPDATE) em pagamentos negada ao app 
+PASS 1.9.pagamentos.del escrita direta (DELETE) em pagamentos negada ao app 
+PASS 1.9.devolucoes.ins escrita direta (INSERT) em devolucoes negada ao app 
+PASS 1.9.devolucoes.upd escrita direta (UPDATE) em devolucoes negada ao app 
+PASS 1.9.devolucoes.del escrita direta (DELETE) em devolucoes negada ao app 
+PASS 1.9.seq contador de numeração inacessível ao app 
+PASS 1.9.fn função interna proximo_numero_modulo inacessível ao app 
+PASS 1.10 status não muda por UPDATE direto mesmo com privilégio total 
+
+== G2 Clientes
+PASS 2.1 user_id do cliente não pode ser trocado 
+PASS 2.2 arquivar preenche arquivado_em e reativar limpa 
+PASS 2.3 telefone_digitos gerado 
+PASS 2.4 cliente com encomendas não pode ser excluído 
+PASS 2.5 nome vazio rejeitado 
+PASS 2.6 encomenda para cliente arquivado é recusada 
+
+== G3 Numeração
+PASS 3.1 numeração sequencial por usuário (1,2,3) 
+PASS 3.2 outro usuário começa em #000001 (independente) 
+PASS 3.3 formato visual #000004 
+PASS 3.4a cancelar encomenda 
+PASS 3.4b número de encomenda cancelada não é reaproveitado (próxima=5) 
+PASS 3.5a número é imutável (update direto) 
+PASS 3.5b duplicidade de número por usuário é rejeitada 
+PASS 3.6a concorrência: 20 criações paralelas -> C sem duplicados/lacunas 
+PASS 3.6b concorrência: D independente sem duplicados/lacunas 
+PASS 3.7a idempotência: mesma chave devolve a mesma encomenda 
+PASS 3.7b idempotência sob concorrência (8 paralelas, 1 criada) 
+PASS 3.7c sem lacunas após chaves repetidas 
+
+== G4 Cadastro de encomenda
+PASS 4.1 total = soma dos itens (2x150 + 35,50 = 335,50) 
+PASS 4.2 item de receita usa nome/preço da receita; personalizado preservado 
+PASS 4.3 entrega: endereço copiado para a encomenda 
+PASS 4.4 retirada não grava endereço 
+PASS 4.5a entrega sem endereço é recusada 
+PASS 4.5b entrega com endereço em branco é recusada 
+PASS 4.5c constraint no banco: entrega sem endereço (insert direto) 
+PASS 4.6a sem itens é recusada 
+PASS 4.6b quantidade zero é recusada 
+PASS 4.6c total zero é recusado 
+PASS 4.6d sem data é recusada 
+PASS 4.6e tipo inválido é recusado 
+PASS 4.7 snapshots de nome/telefone gravados 
+PASS 4.8 alterar cliente depois NÃO altera snapshot da encomenda 
+PASS 4.9a reatribuir cliente da encomenda é proibido (banco) 
+PASS 4.9b alterar snapshot é proibido 
+PASS 4.10 status inicial = aguardando_confirmacao 
+PASS 4.11 atualizar dados (data/endereço) registra histórico 
+
+== G5 Pagamentos
+PASS 5.1 sinal de 50% inferido 
+PASS 5.2 recebido=100, saldo=100, situação parcial 
+PASS 5.3 segundo pagamento = saldo -> final 
+PASS 5.4 quitada, saldo 0 
+PASS 5.5 pagamento acima do saldo é recusado 
+PASS 5.6 pagamento integral antecipado 
+PASS 5.7 valor qualquer -> complementar 
+PASS 5.8a sinal explícito diferente de 50% recusado 
+PASS 5.8b segundo sinal ativo recusado 
+PASS 5.9a valor zero recusado 
+PASS 5.9b valor negativo recusado 
+PASS 5.9c 3 casas decimais recusado 
+PASS 5.9d forma inválida recusada 
+PASS 5.10 forma/valor/data/observações gravados 
+PASS 5.11 idempotência de pagamento: mesma chave, um só lançamento 
+PASS 5.12 concorrência: 2 pagamentos de 100 com saldo 120 -> apenas 1 aceito e recebido<=total 
+PASS 5.13 pagamento não altera status (independentes) 
+
+== G6 Anulação de pagamentos
+PASS 6.1 motivo obrigatório para anular 
+PASS 6.2 anular pagamento 
+PASS 6.3 recebido cai para 100 e saldo volta a 100 
+PASS 6.4 registro continua existindo com responsável/data/motivo 
+PASS 6.5 anular duas vezes é recusado 
+PASS 6.6 vw_movimentacoes_caixa: recebimento + estorno datado 
+PASS 6.7 soma da caixa = recebido 
+PASS 6.8 editar valor de lançamento é proibido (banco) 
+PASS 6.9 apagar lançamento negado ao app 
+PASS 6.10 app não consegue anular direto (sem RPC) 
+PASS 6.11 anulação sem motivo no banco violada (check) 
+
+== G7 Bloqueio de edição de itens
+PASS 7.1 sem pagamento: itens editáveis 
+PASS 7.2 com pagamento ativo: itens bloqueados 
+PASS 7.2b bloqueio é atômico: itens e total intactos 
+PASS 7.3 insert direto de item com pagamento ativo (banco) bloqueado 
+PASS 7.4a anula um dos dois pagamentos 
+PASS 7.4b ainda há pagamento ativo -> bloqueado 
+PASS 7.5 todos anulados -> liberado 
+PASS 7.6a entrega 
+PASS 7.6b entregue: sem edição de itens 
+PASS 7.7 cancelada: sem edição de itens 
+PASS 7.8 entregue/cancelada sem edição de dados 
+
+== G8 Cancelamento
+PASS 8.1a motivo obrigatório 
+PASS 8.1b recebido esperado divergente é recusado 
+PASS 8.2 cancelar com recebido (esperado confere) 
+PASS 8.3 cancelada: retido=recebido=100, situação valor_retido, saldo 0 
+PASS 8.4 cancelamento preserva pagamentos (nada apagado) 
+PASS 8.5 sem novos recebimentos após cancelar 
+PASS 8.5b trigger de banco também recusa recebimento em cancelada 
+PASS 8.6.confirmada cancelada é terminal: não vai para confirmada 
+PASS 8.6.pronta cancelada é terminal: não vai para pronta 
+PASS 8.6.aguardando_confirmacao cancelada é terminal: não vai para aguardando_confirmacao 
+PASS 8.6d cancelada é terminal no banco (superuser também) 
+PASS 8.7 cancelar duas vezes recusado 
+PASS 8.8 entregue não cancela direto 
+PASS 8.9 desfazer entrega exige motivo 
+PASS 8.10 desfazer entrega e então cancelar 
+PASS 8.11 cancelar sem recebimentos: situação sem_recebimento 
+PASS 8.12 previsão no cancelamento maior que recebido recusada 
+PASS 8.13 cancelar já com previsão de devolução 
+
+== G9 Devoluções
+PASS 9.1 devolução real antes do cancelamento recusada 
+PASS 9.1b trigger de banco: devolução em não-cancelada recusada 
+PASS 9.2 devolução parcial: devolvido 50, retido 150, devolvido_parcial 
+PASS 9.3 devolvido > recebido recusado 
+PASS 9.4 devolução integral: retido 0, devolvido_integral 
+PASS 9.5 nada além do recebido (trigger de banco) 
+PASS 9.6a anulação de devolução exige motivo 
+PASS 9.6b anular devolução: retido volta a subir 
+PASS 9.6c após anular 50: devolvido 150 / retido 50 
+PASS 9.6d anular duas vezes recusado 
+PASS 9.6e devolução anulada permanece com responsável/data/motivo 
+PASS 9.7 caixa: devolução e estorno datados; líquido = recebido-devolvido 
+PASS 9.8 editar devolução proibido (banco) 
+PASS 9.9 apagar devolução negado ao app 
+PASS 9.10 idempotência de devolução 
+PASS 9.11a anular pagamento pós-cancelamento é recusado se devolvido > recebido restante 
+PASS 9.11b falha foi atômica: 1º pagamento continua ativo (recebido 200) 
+PASS 9.12 anular pagamento pós-cancelamento permitido quando devolvido <= recebido novo 
+PASS 9.13 ...mas o segundo anularia deixando devolvido>recebido 
+
+== G10 Previsão de devolução
+PASS 10.1 previsão exige encomenda cancelada 
+PASS 10.2 previsão > recebido recusada 
+PASS 10.3 definir previsão total pretendida = 120 
+PASS 10.4 após devolver 50: pendente 70, retido 150 
+PASS 10.5 previsão < devolvido recusada 
+PASS 10.6 alterar previsão para 160 (valor TOTAL) 
+PASS 10.7 encerrar previsão 
+PASS 10.8 devolução real continua possível após encerrar previsão 
+PASS 10.9 encerrar sem previsão vigente recusado 
+PASS 10.10 redefinir previsão depois de encerrar 
+PASS 10.11 histórico guarda definida/alterada/encerrada/definida 
+PASS 10.12 anular pagamento reduz previsão ao recebido restante (180 -> 100) 
+PASS 10.13 evento devolucao_prevista_ajustada registrado 
+PASS 10.14 previsão = valor não positivo recusada 
+
+== G11 Transições de status
+PASS 11.1 pular etapa recusado 
+PASS 11.2 avança confirmada/em_producao/pronta 
+PASS 11.3 entregar com saldo sem confirmação -> SALDO_PENDENTE 
+PASS 11.3b entregar confirmando saldo pendente 
+PASS 11.3c histórico registra saldo pendente confirmado 
+PASS 11.4 entrega não altera situação financeira (sem_pagamento, saldo 200) 
+PASS 11.5 voltar de entregue por alteração comum recusado 
+PASS 11.6 desfazer entrega -> pronta, entregue_em nulo, motivo no histórico 
+PASS 11.7 voltar uma etapa (pronta -> em_producao) registra status_revertido 
+PASS 11.8 voltar duas etapas recusado (em_producao -> aguardando) 
+PASS 11.9 status 'cancelada' só pela função de cancelamento 
+PASS 11.10 status inválido recusado 
+PASS 11.11 mesmo status recusado 
+PASS 11.12 entrega sem saldo não pede confirmação 
+PASS 11.13 pagamento posterior à entrega permitido (status independente) 
+
+== G12 Histórico/auditoria
+PASS 12.1 sequência completa de eventos 
+PASS 12.2 ator registrado = usuário 
+PASS 12.3 histórico imutável (UPDATE até como superuser) 
+PASS 12.4 histórico não apagável pelo app 
+PASS 12.5 status anterior/novo preservados 
+PASS 12.6 cancelamento guarda motivo e valor recebido 
+
+== G13 Views
+PASS 13.1 vw_clientes_resumo: contagens e valores 
+PASS 13.2 vw_encomendas_resumo: saldo/situação 
+PASS 13.3 views respeitam RLS (V não vê W) 
+
+== G14 Concorrência
+PASS 14.1 RPC fica em espera enquanto outra transação segura a encomenda (>=1.5s) 
+PASS 14.2 pagamento x cancelamento em paralelo (6 rodadas): nenhum recebimento após cancelar 
+PASS 14.3 anulações e devolução concorrentes mantêm devolvido <= recebido (6 rodadas) 
+PASS 14.4 4 devoluções paralelas de 60 sobre recebido 100: só 1 passa 
+PASS 14.5 5 'confirmar' simultâneos: exatamente 1 vence 
+PASS 14.6 pagamento x troca de itens em paralelo: recebido nunca excede o total final 
+PASS 14.7 criações simultâneas de dois usuários sem erro 
+
+== G1 Isolamento entre confeiteiros (caixa)
+PASS 1.1.movimentacoes_caixa B não enxerga movimentacoes_caixa de A 
+PASS 1.1.vw_fluxo_caixa B não enxerga vw_fluxo_caixa de A 
+PASS 1.2a B não anula movimentação de A 
+PASS 1.2b B não consegue entregar (mudar status de) pedido de A: RLS, 0 linhas 
+PASS 1.2c resumo de B não inclui dados de A 
+PASS 1.3.INSERT escrita direta (INSERT) negada ao app 
+PASS 1.3.UPDATE escrita direta (UPDATE) negada ao app 
+PASS 1.3.DELETE escrita direta (DELETE) negada ao app 
+PASS 1.3.TRUNCATE escrita direta (TRUNCATE) negada ao app 
+PASS 1.4a anon não lê a tabela 
+PASS 1.4b anon não lê a visão 
+PASS 1.4c anon não executa registro 
+PASS 1.4d sem login a função é recusada 
+PASS 1.4e funções de trigger não executáveis pelo app 
+PASS 1.5 RLS ativa e sem políticas de escrita 
+
+== G2 Movimentações manuais
+PASS 2.1 entrada/saída manuais aparecem com origem manual e sinal correto 
+PASS 2.2 forma é opcional (NULL permitido) 
+PASS 2.3a valor zero recusado 
+PASS 2.3b valor negativo recusado 
+PASS 2.3c mais de 2 casas decimais recusado 
+PASS 2.3d descrição vazia recusada 
+PASS 2.3e descrição acima de 200 caracteres recusada 
+PASS 2.3f categoria de saída em entrada recusada 
+PASS 2.3g categoria de entrada em saída recusada 
+PASS 2.3h natureza inválida recusada 
+PASS 2.3i forma inválida recusada 
+PASS 2.4a data futura recusada (dinheiro previsto não é caixa) 
+PASS 2.4b data passada aceita 
+PASS 2.5a mesma chave de idempotência devolve a mesma movimentação 
+PASS 2.5b e não duplica no caixa 
+PASS 2.5c chave reutilizada com valor diferente é recusada 
+PASS 2.5d chave duplicada direto no banco é barrada pelo índice único 
+PASS 2.5e duas chamadas simultâneas com a mesma chave geram 1 linha 
+PASS 2.6a origem manual não aceita vínculo de pedido (direto no banco) 
+PASS 2.6b origem 'encomenda' não existe na tabela (vem só da visão) 
+
+== G3 Pedidos: entrada só pela entrega (regra definitiva) + defesas do caminho legado
+PASS 3.0 pedido sem entrega não gera movimento 
+PASS 3.1 status_pagamento='pago' NÃO gera entrada (não presume recebimento) 
+PASS 3.2 RPC de recebimento manual desativada 
+PASS 3.3 linha legada aceita dentro do total e recebe snapshot do cliente 
+PASS 3.4 linha legada acima do saldo do pedido recusada 
+PASS 3.5 linha legada em pedido cancelado recusada 
+PASS 3.6 data futura recusada 
+PASS 3.7 pedido de outro usuário recusado pelo gatilho 
+PASS 3.8 o legado pode ser anulado normalmente (continua histórico) 
+
+== G4 Integração com Encomendas (sem duplicar a fonte)
+PASS 4.0 encomenda sem pagamento: nenhuma linha no caixa 
+PASS 4.1 recebimento aparece UMA vez como entrada de origem encomenda 
+PASS 4.2 saldo a receber (previsto) não é entrada: total no caixa = só o recebido 
+PASS 4.3a pagamento repetido com a mesma chave devolve o mesmo id 
+PASS 4.3b e continua aparecendo uma única vez no caixa 
+PASS 4.4 caixa == pagamentos ativos da encomenda (mesma fonte) 
+PASS 4.5 devolução PREVISTA não vira saída 
+PASS 4.6 devolução real vira UMA saída, com sinal negativo 
+PASS 4.7 previsão pendente (90) não entra: caixa líquido = 150-60 
+PASS 4.8 anular devolução gera estorno datado (não apaga a saída) 
+PASS 4.9 efeito líquido da devolução anulada = 0 
+PASS 4.10 anular recebimento gera estorno_entrada; efeito líquido 0 
+PASS 4.11 nº de linhas de encomenda no caixa == pagamentos + devoluções + estornos 
+PASS 4.12 nenhuma tabela de cópia: movimentacoes_caixa não contém origem encomenda 
+
+== G5 Custos estimados / fixos / estoque NÃO são caixa
+PASS 5.1 custo fixo cadastrado não vira saída 
+PASS 5.2 resumo do período continua zerado 
+PASS 5.3 despesa só entra quando o pagamento é registrado 
+PASS 5.4 registrar o pagamento não altera o custo fixo cadastrado 
+
+== G6 Histórico preservado
+PASS 6.1a editar valor (mesmo como dono do banco) é recusado 
+PASS 6.1b editar descrição recusado 
+PASS 6.1c editar data recusado 
+PASS 6.1d editar user_id recusado 
+PASS 6.1e vincular pedido depois de criada recusado 
+PASS 6.2a anulação exige motivo 
+PASS 6.2b anulação direta sem motivo no banco recusada 
+PASS 6.3 anular preserva o registro original e cria estorno datado 
+PASS 6.4 original + estorno somam zero no caixa 
+PASS 6.5 anular duas vezes recusado 
+PASS 6.6 reescrever a anulação recusado 
+PASS 6.7a excluir o Pedido NÃO é bloqueado (comportamento de Pedidos preservado) 
+PASS 6.7b ...e a movimentação permanece, com vínculo nulo e snapshot do cliente 
+
+== G7 Resumo por período
+PASS 7.1 março: entradas 220 (manual 100 + pedido 120), saídas 30, saldo 190 
+PASS 7.2 limite de dia no fuso de São Paulo (00:30 de 1/abr cai em abril) 
+PASS 7.3 período invertido recusado 
+PASS 7.4 anulação no mês seguinte: estorno cai na data da anulação (hoje), março permanece 
+PASS 7.5 estorno aparece no período corrente (entrada líquida -100) 
+PASS 7.6 resumo inclui encomendas: entradas 100, saídas 40, saldo 60 
+
+== G8 Não regressão (DRE e legados)
+PASS 8.1 DRE não muda com movimentações de caixa 
+PASS 8.2 pedido continua editável/atualizável normalmente (status) 
+
+== E1 Entrada manual
+PASS 1.1 entrada manual aparece como entrada de origem manual, com forma, data efetiva e descrição 
+PASS 1.2 entrada manual sem forma é aceita (forma é opcional) 
+PASS 1.3 valor zero/negativo recusado no banco 
+PASS 1.4 data futura recusada (não é recebimento efetivo) 
+
+== E2 Saída manual
+PASS 2.1 saída manual aparece como saída, valor assinado negativo 
+PASS 2.2 categoria de entrada numa saída recusada 
+PASS 2.3 saída manual não pode se passar por devolução de Encomenda 
+PASS 2.4 custo fixo cadastrado NÃO vira saída: nada em vw_fluxo_caixa com categoria aluguel 
+
+== E3 Sinal de Encomenda (e demais formas de recebimento inicial)
+PASS 3.0 encomenda cadastrada sem pagamento: nada no caixa 
+PASS 3.1 sinal diferente de 50% é recusado (e nada entra no caixa) 
+PASS 3.1b …nenhuma linha criada pela tentativa recusada 
+PASS 3.2 sinal de 50% classificado como 'sinal' 
+PASS 3.3 sinal aparece UMA vez, entrada de origem encomenda, categoria venda, forma e data efetiva 
+PASS 3.4 a data do caixa é a do recebimento, não a de criação da encomenda 
+PASS 3.5 o saldo a receber (R$ 100 previsto) NÃO entra como entrada 
+PASS 3.6 antecipação integral 100%: tipo 'antecipado', uma única entrada de 300 
+PASS 3.7 antecipado com recebimento anterior é recusado 
+
+== E4 Pagamento complementar e vários recebimentos
+PASS 4.1 segundo recebimento é 'complementar' e vira outra entrada individual 
+PASS 4.2 terceiro recebimento quita o saldo ('final') 
+PASS 4.3 3 recebimentos = 3 entradas distintas (100 + 50 + 50), cada uma com sua data e forma 
+PASS 4.4 caixa da encomenda == recebido da encomenda (mesma fonte, sem divergência) 
+PASS 4.5 recebimento acima do saldo recusado 
+PASS 4.6 …e nada foi acrescentado ao caixa 
+
+== E5 Devolução parcial
+PASS 5.0 devolução em encomenda NÃO cancelada recusada 
+PASS 5.1 cancelar com devolução PREVISTA (100) não cria saída 
+PASS 5.2 entradas anteriores permanecem (150) 
+PASS 5.3 devolução parcial efetiva vira UMA saída de 60, data efetiva, categoria devolucao_cliente 
+PASS 5.4 a parte ainda prevista (40) não entra: líquido do caixa = 150 − 60 = 90 
+PASS 5.5 líquido do caixa == recebido − devolvido da encomenda 
+PASS 5.6 devolução acima do recebido recusada 
+PASS 5.7 …sem criar movimentação 
+
+== E6 Cancelar sem devolução
+PASS 6.1 cancelamento sem devolução NÃO cria saída 
+PASS 6.2 o valor retido permanece como entrada já recebida (100) 
+PASS 6.3 não é possível registrar novo recebimento em encomenda cancelada 
+PASS 6.4 …nem entra nada no caixa por isso 
+
+== E7 Cancelar com devolução
+PASS 7.1 devolução total vira UMA saída de 100; entrada original continua no histórico 
+PASS 7.2 segunda devolução (acima do recebido) recusada 
+PASS 7.3 nenhuma duplicata criada 
+PASS 7.4 anular a devolução preserva a saída e acrescenta estorno (3 linhas); efeito líquido volta a 100 
+PASS 7.5 estorno da devolução entra datado na anulação (hoje), não na data da devolução 
+PASS 7.6 anular o pagamento acrescenta estorno_entrada; recebimento original permanece listado 
+PASS 7.7 movimentos do caixa não podem ser apagados 
+
+== E8 Pedido entregue = 100% pago (regra definitiva: entrada automática)
+PASS 8.1 Pedido entregue gera UMA entrada automática (origem pedido, categoria venda) de 200 
+PASS 8.2 status_pagamento é ignorado (nem 'pendente' reduz nem 'pago' soma) 
+PASS 8.3 a data da entrada é a da entrega (entregue_em) 
+PASS 8.4 recebimento manual de pedido está desativado 
+PASS 8.5 o status do pedido não foi alterado pelo caixa 
+PASS 8.6 resumo do dia da entrega conta o pedido em entradas_pedidos 
+
+== E9 Nenhuma movimentação duplicada
+PASS 9.1 mesma chave manual duas vezes = 1 linha 
+PASS 9.2 entregar e reatualizar o mesmo pedido = 1 linha 
+PASS 9.3 mesma chave de pagamento de encomenda devolve o mesmo id 
+PASS 9.4 …e há UMA linha no caixa 
+PASS 9.5 mesma chave de devolução devolve o mesmo id 
+PASS 9.6 …e há UMA saída 
+PASS 9.7 duas entregas simultâneas do mesmo pedido = 1 linha 
+PASS 9.8 nenhum (origem, movimento, registro) aparece duas vezes na visão 
+PASS 9.9 identidade: linhas de encomenda = pagamentos + devoluções + estornos (nenhuma cópia) 
+PASS 9.10 identidade: linhas manual/pedido = movimentações + estornos 
+PASS 9.11 não dá para criar movimento de caixa com origem 'encomenda' (nem por SQL de superusuário) 
+PASS 9.12 INSERT direto pelo usuário é bloqueado (só pelas funções) 
+
+== E10 Isolamento entre dois usuários
+PASS 10.1 outro usuário não vê nenhuma linha do caixa 
+PASS 10.2 nem movimentações_caixa diretamente (RLS) 
+PASS 10.3 resumo e totais do outro usuário são zero 
+PASS 10.4 não anula movimento alheio 
+PASS 10.5 outro usuário não consegue mudar o status de pedido alheio (RLS: 0 linhas) 
+PASS 10.6 não registra pagamento em encomenda alheia 
+PASS 10.7 não anula pagamento alheio 
+PASS 10.8 não registra/anula devolução alheia 
+PASS 10.9 movimento do outro usuário não aparece para o primeiro 
+PASS 10.10 visitante anônimo não lê o caixa 
+
+== E11 Totais, períodos e filtros
+PASS 11.1 devolução apenas PREVISTA não entra nos totais (saídas = 50) 
+PASS 11.2 sem filtros: entradas 240, saídas 90, saldo = entradas − saídas = 150 
+PASS 11.3 filtro por tipo: saídas 
+PASS 11.4 filtro por categoria 'venda' (manual + encomenda) 
+PASS 11.5 filtro por categoria 'devolucao_cliente' 
+PASS 11.6 tipo + categoria incompatíveis = nada 
+PASS 11.7 sem filtros, totais == resumo do período (mesma regra) 
+PASS 11.8 a data do caixa é a efetiva: recebimento de 15/10 está em outubro, não no mês de criação da encomenda 
+PASS 11.9 histórico ordenado por data (mais recente primeiro) segue a data efetiva 
+PASS 11.10 tipo inválido recusado 
+PASS 11.11 período inválido recusado 
+PASS 11.12 outubro não vaza para novembro 
+
+== E12 Não regressão (DRE, estoque, pedidos)
+PASS 12.1 a 07 só adicionou uma função: objetos de caixa continuam os mesmos + fluxo_caixa_totais 
+
+== F-PEDIDOS: entregue = 100% pago (testes obrigatórios 1-4)
+PASS 1 Pedido ENTREGUE gera entrada de 100% de total_venda (200), não de valor_total (150) 
+PASS 1b a entrada é datada em entregue_em (data efetiva da entrega) 
+PASS 1c nenhum registro de pagamento extra: só 1 linha em movimentacoes_caixa para o pedido 
+PASS 2 atualizar/consultar/reabrir NÃO duplica: continua 1 entrada e 1 evento ativo 
+PASS 2b índice único barra segunda entrada para o mesmo evento (direto no banco) 
+PASS 2c dois eventos ativos para o mesmo pedido são barrados 
+PASS 3c a entrada automática não pode ser anulada à mão (só desfazendo a entrega) 
+PASS 3 desfazer entrega: entrada original preservada + estorno; efeito líquido 0 
+PASS 3b evento original fica 'revertido' (não apagado) 
+PASS 3d reversão repetida não duplica o estorno 
+PASS 4 nova entrega gera NOVA entrada (novo evento) e preserva o histórico anterior 
+PASS 4b dois eventos: 1 revertido (histórico) e 1 ativo 
+PASS 4c cada entrada aponta para o seu próprio evento 
+
+== F-ENCOMENDAS: modelo financeiro aprovado intacto (testes obrigatórios 5-12)
+PASS 5-pre encomenda cadastrada sem pagamento: nenhuma linha no caixa 
+PASS 5 sinal fixo 50% gera entrada de 100 (origem encomenda) 
+PASS 6 pagamento antecipado 100% gera entrada de 200 
+PASS 7 pagamentos parciais/complementares: cada recebimento é uma entrada individual (3) 
+PASS 9 devolução PREVISTA (120) não vira saída 
+PASS 8 devolução EFETIVA vira uma saída (70); a previsão restante não conta 
+PASS 10 cancelamento SEM devolução: nenhuma saída fictícia criada 
+PASS 11 valor retido permanece como entrada (cancelamento não apaga pagamentos) 
+PASS 12 mesma chave: pagamento de encomenda não duplica 
+PASS 12b …e há exatamente 2 entradas (sinal + complementar) 
+PASS 12c encomenda ENTREGUE com saldo pendente NÃO é tratada como paga: caixa = só o recebido (100) 
+PASS 12d e a entrega da encomenda não gerou nenhuma entrada de pedido/automática 
+
+== F-DESPESAS: compras, consumo e custos fixos (testes obrigatórios 13-17)
+PASS 13 compra de insumo paga = saída efetiva (60) com insumo, quantidade, categoria, forma 
+PASS 13b estoque atualizado pela compra: 8 kg / R$100 (40+60), 1 movimento 'compra' 
+PASS 14 CONSUMO (baixa na entrega) NÃO gera saída: continua só a compra 
+PASS 14b …e o caixa só ganhou a entrada do pedido (+90) 
+PASS 15 custo fixo cadastrado e NÃO pago: nenhuma saída no caixa 
+PASS 15b …aparece como PENDENTE em despesas_fixas_mes 
+PASS 16 custo fixo pago = saída efetiva (800), categoria aluguel, origem custo_fixo 
+PASS 16b pago x pendente do mês: Aluguel pago (800), Internet pendente 
+PASS 16c categoria 'outros' vira outras_saidas e o valor pago pode diferir do cadastro 
+PASS 17 pagamento repetido do mesmo custo/mês é recusado 
+PASS 17b mesma chave de idempotência devolve o mesmo pagamento 
+PASS 17c duas chamadas simultâneas para o mesmo custo/mês: só 1 passa 
+PASS 17d índice único barra duplicidade direto no banco 
+PASS 17e anulado: histórico preservado (original + estorno) e o mês fica livre para novo pagamento 
+PASS 17f cadastro do custo fixo permanece intacto (nada convertido automaticamente) 
+
+== F-ESTOQUE: baixa automática na entrega (testes obrigatórios 18-24)
+PASS 18 Pedido com receita: baixa correta (3×200 g = 0,6 kg de farinha; 3×2 = 6 ovos) 
+PASS 18b custo unitário preservado após a baixa (R$ 8/kg) 
+PASS 18c movimento registrado com origem, pedido, item, insumo, quantidade e data 
+PASS 18d tudo no mesmo evento de entrega (id do evento nas duas linhas) 
+PASS 19 Encomenda com receita: baixa (2×200 g = 0,4 kg; 4 ovos) 
+PASS 19b movimento de estoque da encomenda aponta a encomenda e o item 
+PASS 20 item personalizado (sem receita) NÃO dá baixa (Pedido e Encomenda) 
+PASS 21 conversão ml→l: 2×250 ml = 0,5 l de leite (2 l → 1,5 l); kg/g já provado em 18/19 
+PASS 21b unidade incompatível: sem baixa inventada; aviso gravado no evento 
+PASS 22 estoque insuficiente BLOQUEIA a entrega com mensagem clara 
+PASS 22b a mensagem lista o insumo, a quantidade necessária e a disponível 
+PASS 22c pedido continua 'pronto_entrega' (entrega não concluída), sem evento e sem entrada 
+PASS 22d sem baixa parcial: os insumos suficientes (ovos, açúcar) também ficaram intactos 
+PASS 22e Encomenda com estoque insuficiente também não entrega e não baixa nada 
+PASS 22f estoque nunca fica negativo (nenhum insumo < 0) 
+PASS 22g com estoque reposto a entrega conclui e baixa tudo (farinha 2 kg → 0) 
+PASS 23 desfazer entrega devolve exatamente o estoque do pedido (farinha e ovos) 
+PASS 23b movimentos originais preservados + estornos registrados (2 baixas + 2 estornos) 
+PASS 23c reversão repetida não devolve o estoque duas vezes 
+PASS 23d movimento de estoque não pode ser editado nem estornado duas vezes 
+PASS 23e desfazer entrega de Encomenda também devolve o estoque (farinha +0,4 kg) 
+PASS 24 nova entrega do Pedido gera NOVA baixa vinculada ao novo evento (uma só vez) 
+PASS 24b atualizações que não mudam o evento NÃO baixam de novo 
+PASS 24c linhas de baixa do evento ativo != do evento revertido 
+
+== F-FINANCEIRO: datas efetivas, filtros, saldo, Análises x Fluxo (testes obrigatórios 25-30)
+PASS 25 compra tem a data do pagamento (3 dias atrás) 
+PASS 25b custo fixo é lançado na data do pagamento (35 dias atrás), não na competência 
+PASS 25c pedido entra na data da entrega (hoje) 
+PASS 25d data futura é recusada em compra e em custo fixo 
+PASS 26 filtro Hoje: só o pedido entregue hoje (120) 
+PASS 26b Últimos 7 dias: pedido 120 + venda 500 − compra 40 = 580 
+PASS 26c Período personalizado (30 dias): inclui a compra de 20 dias atrás (−30) 
+PASS 26d Período fora de qualquer lançamento = zero 
+PASS 26e o pagamento do custo fixo de 35 dias atrás só entra em período que o cubra 
+PASS 27 saldo = entradas efetivas − saídas efetivas (em todas as janelas) 
+PASS 27b previstos não entram: custo fixo pendente e saldo de encomenda não contam 
+PASS 28 Análises (DRE) não confunde indicadores: entradas manuais/compras mudam o caixa, NÃO o faturamento do DRE 
+PASS 28b faturamento do DRE = só pedidos entregues (120), inalterado por lançamentos de caixa 
+PASS 28c Lucro Estimado ≠ saldo de caixa: no mesmo período os dois números diferem 
+PASS 29 critérios do Lucro Estimado documentados (faturamento de pedidos entregues, custo via ficha técnica, custos fixos proporcionais) 
+PASS 29b documento explica o que cada indicador representa (Fluxo ≠ Lucro Estimado) 
+PASS 30 nenhuma referência ATIVA a 'Lucro Líquido Real' em telas, componentes, serviços, tipos e migrations (docs/scripts de busca só citam o termo antigo para explicar a troca) 
+   (citam o termo antigo só para documentar/buscar: ['app/LEIA-ME_FLUXO_CAIXA.md', 'docs/FLUXO_CAIXA_x_LUCRO_ESTIMADO.md', 'docs/LUCRO_ESTIMADO.md', 'scripts/buscar_lucro_liquido_real.ps1', 'supabase/buscar_lucro_no_banco.sql'] )
+
+== F-SEGURANÇA: isolamento, RLS e integridade (testes obrigatórios 31-33)
+PASS 31 entrega de X não cria movimentações de caixa/estoque/evento para Y 
+PASS 31b Y não enxerga caixa, eventos nem movimentos de X (RLS) 
+PASS 32 estoque de OUTRO usuário referenciado numa receita NÃO é alterado 
+PASS 32b …e o estoque do próprio usuário foi baixado normalmente (0,2 kg) 
+PASS 32c Y não registra compra no estoque de X 
+PASS 32d Y não paga custo fixo de X 
+PASS 32e Y não consulta pedidos entregues de X para preenchimento 
+PASS 32f gerar_entradas_pedidos_entregues(true) de Y só enxerga pedidos de Y (0) 
+PASS 33 RLS ligada com UMA política (só SELECT) nas 3 tabelas novas/alteradas 
+PASS 33.eventos_entrega.UPDATE app não faz UPDATE direto em eventos_entrega 
+PASS 33.eventos_entrega.DELETE app não faz DELETE direto em eventos_entrega 
+PASS 33.estoque_movimentacoes.UPDATE app não faz UPDATE direto em estoque_movimentacoes 
+PASS 33.estoque_movimentacoes.DELETE app não faz DELETE direto em estoque_movimentacoes 
+PASS 33b anon não lê as tabelas novas 
+PASS 33c anon não executa as RPCs novas 
+PASS 33d funções internas (h_*, gatilhos) não executáveis pelo app 
+PASS 33e evento de entrega não pode ser editado 
+PASS 33f movimento de estoque não pode ser editado 
+PASS 33g excluir o Pedido preserva evento, entrada de caixa e baixas (vínculo vira NULL) 
+PASS 33h excluir o custo fixo preserva o pagamento com nome gravado (snapshot) 
+PASS 33i insumo usado em ficha técnica não pode ser excluído (RESTRICT preservado) 
+PASS 33j constraint: compra com categoria de saída inválida é recusada 
+PASS 33k constraint: custo fixo com competência fora do intervalo é recusado 
+
+== F-EXTRAS: atomicidade, concorrência, compras, preenchimento retroativo
+PASS X1 duas entregas simultâneas disputando o mesmo estoque: só 1 passa; estoque nunca negativo 
+PASS X1b a entrega que falhou não deixou entrada nem evento 
+PASS X2 compra: quantidade e valor somam (2+2 = 4 kg; 16+60 = 76) 
+PASS X2b compra em g convertida para a unidade do estoque (500 g = 0,5 kg) 
+PASS X2c unidade incompatível na compra é recusada 
+PASS X2d p_atualizar_estoque=false: saída registrada, estoque intocado 
+PASS X3 anular compra reverte o estoque e estorna o caixa (volta a 4 kg / 76) 
+PASS X3b anular compra com estoque já consumido NÃO deixa negativo: erro claro e nada muda 
+PASS X3c …e permite anular só o caixa (p_reverter_estoque=false), sem mexer no estoque 
+PASS X3d anular compra duas vezes é recusado 
+PASS X4 prévia lista os pedidos entregues sem entrada, com a situação de cada um 
+PASS X4b gerar sem confirmação é recusado 
+PASS X4c confirmando: 1 gerado (150), 1 ignorado (sem total_venda: NUNCA usa valor_total) 
+PASS X4d entrada retroativa na data original da entrega e recebimento manual antigo estornado (sem contar 2×) 
+PASS X4e preenchimento não baixa estoque retroativamente e é idempotente (2ª chamada não gera nada) 
+PASS X4f desfazer a entrega de um pedido retroativo estorna a entrada (líquido 0) 
+PASS X5 fluxo_caixa_resumo separa saídas por origem (manual/compras/custos fixos/encomendas) 
+PASS X5b saídas totais = soma das saídas por origem 
+PASS X6 evento de Encomenda existe, sem valor de caixa 
+PASS X7 RPC de recebimento manual antiga responde com mensagem clara 
+
+TOTAL 495  PASS 495  FAIL 0

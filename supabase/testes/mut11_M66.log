@@ -1,0 +1,52 @@
+
+== H1 Insumo novo + compra, atômico
+FAIL 1 estoque nasce com a quantidade, o valor, a unidade e o mínimo informados -> 1000|12.5|g|0
+PASS 1b saída no caixa: origem compra, categoria insumos, valor 12,50, ligada ao insumo 
+PASS 1c histórico do estoque: 1 movimento 'compra' (+1000 g, +12,50) ligado à saída 
+PASS 1d o valor pago no caixa = valor guardado no estoque (coerência caixa × estoque) 
+PASS 1e descrição da saída: 'Compra de Farinha Nova' 
+PASS 1f aparece no Fluxo de Caixa com o filtro 'insumos' (vw_fluxo_caixa) 
+FAIL 1g embalagem: categoria 'embalagens' aceita -> 
+
+== H2 Idempotência e concorrência
+PASS 2 mesma chave: devolve a mesma saída, sem novo insumo nem nova saída 
+PASS 2b mesma chave com valor diferente é recusada (sem criar insumo) 
+PASS 2c duas chamadas simultâneas com a mesma chave: 1 insumo e 1 saída 
+
+== H3 Validações e atomicidade (nada pela metade)
+PASS 3 nome vazio: recusado 
+PASS 3b unidade inválida: recusado 
+PASS 3c quantidade zero: recusado 
+PASS 3d valor zero: recusado 
+PASS 3e valor negativo: recusado 
+PASS 3f categoria inválida (a saída falha DEPOIS de inserir o insumo): recusado 
+PASS 3g forma de pagamento inválida (idem): recusado 
+PASS 3h mínimo negativo: recusado 
+PASS 3i depois de todas as falhas: zero insumos e zero lançamentos (atomicidade) 
+PASS 3k anônimo não executa a função 
+PASS 3l nome com 121 caracteres recusado 
+
+== H4 Isolamento
+PASS 4 outro usuário não vê o insumo nem a compra 
+PASS 4b o insumo criado pertence ao usuário que chamou (user_id correto) 
+
+== H5 Anulação
+PASS 5 anular revertendo estoque: caixa anulado e estoque volta a 0 | 0 
+PASS 5b histórico preservado (compra + estorno_compra) 
+PASS 5c anular só o caixa: estoque intocado 
+
+== H6 Aumento de quantidade em insumo existente (fluxo de edição)
+PASS 6 estava 500 g / R$ 10; compra de 1000 g por R$ 20 → 1500 g / R$ 30 (igual ao que o usuário digitou na edição) 
+PASS 6b saída de R$ 20 no caixa (só a diferença, não o valor total do estoque) 
+
+== H7 Compra ≠ consumo
+PASS 7 entrega baixa 400 g (1000 → 600) e o valor total cai proporcionalmente (10 → 6) 
+PASS 7b a baixa não criou nenhuma saída de caixa nova (só a entrada do pedido): saídas continuam 1 
+
+== H8 Migration 11 é só uma função nova
+PASS 8 sem DROP, DELETE, UPDATE, TRUNCATE, ALTER nem CREATE TABLE/TRIGGER/POLICY 
+PASS 8b cria exatamente 1 função 
+PASS 8c revoga de public/anon e concede só a authenticated 
+PASS 8d nome 'Lucro Líquido Real' ausente 
+
+TOTAL 34  PASS 32  FAIL 2

@@ -1,0 +1,19 @@
+## fingerprint
+funcao:dre_periodo|fc64178c9b213d3b3a7c9efc17707cf3
+tabela:custos_fixos|e7c902ba11b487d2671d052608d0f5be
+tabela:estoque|5c601cd14abe584100e6d751be414766
+tabela:pedido_itens|334b5c0c37b86b2132b884955c2216c8
+tabela:pedidos|20215e31497f8e2723a33bb7eb2f4448
+tabela:receita_ingredientes|becb521f20df24f3b7e493c1ce32c6ec
+tabela:receitas|07a21646f60348623065f3e1728ae01e
+view:vw_custo_receita|cd3637a97782132ce3db63d8f3e96daa
+## DRE
+11111111-1111-1111-1111-111111111111|250|0|500
+22222222-2222-2222-2222-222222222222|400|0|80
+## conteudo das tabelas legadas (usuarios semeados)
+receitas|1|8b821874922137b72d3eeb630c4df462
+estoque|0|d41d8cd98f00b204e9800998ecf8427e
+receita_ingredientes|0|d41d8cd98f00b204e9800998ecf8427e
+pedidos|3|1fd8b225dc0cab39b8b3f86f20a3648a
+pedido_itens|0|d41d8cd98f00b204e9800998ecf8427e
+custos_fixos|2|ca4d1f9bc34b9981acf667d9379643be

@@ -1,0 +1,42 @@
+PASS L1 periodoMes: início/fim do mês
+PASS L2 periodoMes(-1) é anterior
+PASS L3 diaSeguinte vira o mês/ano
+PASS L4 categorias do app = categorias aceitas pelo banco
+PASS F1 saída manual registrada; reenvio com a mesma chave devolve o mesmo id
+PASS F2 valor zero é recusado pelo banco
+PASS F3 categoria de saída em entrada é recusada
+PASS F4a antes da entrega o pedido não aparece no caixa
+PASS F4 pedido entregue gera UMA entrada automática de 200 (total_venda), mesmo atualizando de novo
+PASS F5 listarPedidosEntreguesSemEntrada: pedido entregue pela regra nova não aparece
+PASS F6 recebimento manual de pedido está desativado no banco (mensagem clara)
+PASS F7 lista traz as 2 movimentações com valor numérico
+PASS F8 filtro de natureza
+PASS F9 resumo: entradas 200, saídas 35.5, saldo 164.5, saída manual 35.5
+PASS F10 mês anterior vazio
+PASS F11 após anular a saída, saldo volta a 200 e histórico preserva original + estorno
+PASS F12 lista mostra original e estorno (3 linhas)
+PASS F13 podeAnularAqui: só manual/compra/custo fixo originais; estorno, encomenda e entrada de pedido não
+PASS F14 anular duas vezes é recusado
+PASS F15 outro usuário não vê nada
+PASS F16 outro usuário não consegue mudar o status (entregar/cancelar) de pedido alheio: 0 linhas
+PASS F17 INSERT direto na tabela é bloqueado (só via função)
+PASS F18 filtro por categoria devolucao_cliente traz só a saída da encomenda
+PASS F19 categoria venda + entrada: recebimentos de pedido e de encomenda, sem duplicar
+PASS F20 totais filtrados: devolução 40; devolução prevista não somava antes
+PASS F21 totais sem filtro batem com o resumo
+PASS F22 encomenda aparece na lista uma vez por recebimento/devolução (2 linhas), sem anular aqui
+PASS F23 CATEGORIAS_FILTRO cobre as categorias que o banco usa
+PASS F24 outro usuário: totais e lista vazios, mesmo com filtros
+PASS F25 listarInsumos traz o estoque do usuário (nome, unidade, quantidade numérica)
+PASS F26 compra de insumo: idempotente e converte g→kg (estoque 7 kg / R$ 100)
+PASS F27 resumo separa saídas por origem: compras 60
+PASS F28 compra com unidade incompatível é recusada com mensagem clara
+PASS F29 custo fixo cadastrado e não pago aparece como pendente (nenhuma saída)
+PASS F30 pagamento de custo fixo: idempotente, vira "pago" e a saída entra no caixa
+PASS F31 segundo pagamento do mesmo custo no mesmo mês é recusado
+PASS F32 anular pagamento de custo fixo libera o mês (volta a pendente) e preserva o histórico
+PASS F33 preenchimento sem pedidos antigos: nada a gerar e nada quebra
+PASS F34 outro usuário não paga custo fixo alheio nem vê as despesas fixas de A
+PASS F35 outro usuário não compra no estoque de A
+
+40 passaram, 0 falharam

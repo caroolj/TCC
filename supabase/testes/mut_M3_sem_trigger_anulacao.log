@@ -1,0 +1,235 @@
+
+== G1 Isolamento entre confeiteiros
+PASS 1.1.clientes B não enxerga clientes de A 
+PASS 1.1.encomendas B não enxerga encomendas de A 
+PASS 1.1.encomenda_itens B não enxerga encomenda_itens de A 
+PASS 1.1.encomenda_historico B não enxerga encomenda_historico de A 
+PASS 1.1.pagamentos B não enxerga pagamentos de A 
+PASS 1.1.devolucoes B não enxerga devolucoes de A 
+PASS 1.1.vw_encomendas_resumo B não enxerga vw_encomendas_resumo de A 
+PASS 1.1.vw_movimentacoes_caixa B não enxerga vw_movimentacoes_caixa de A 
+PASS 1.1.vw_clientes_resumo B não enxerga vw_clientes_resumo de A 
+PASS 1.1.x B vê apenas o que é seu (clientes=1) 
+PASS 1.2 B não cria encomenda usando cliente de A 
+PASS 1.3a B não registra pagamento em encomenda de A 
+PASS 1.3b B não anula pagamento de A 
+PASS 1.3c B não cancela encomenda de A 
+PASS 1.3d B não altera status de encomenda de A 
+PASS 1.3e B não altera itens de encomenda de A 
+PASS 1.3f B não registra devolução em encomenda de A 
+PASS 1.3g B não define previsão em encomenda de A 
+PASS 1.3h B não altera dados de encomenda de A 
+PASS 1.3i B não desfaz entrega de A 
+PASS 1.4a B não insere cliente em nome de A (RLS) 
+PASS 1.4b B não altera cliente de A (0 linhas) 
+PASS 1.4c B não exclui cliente de A (0 linhas) 
+PASS 1.5 B não usa receita de A em item 
+PASS 1.6a anon não lê encomendas 
+PASS 1.6b anon não executa RPC 
+PASS 1.7 RPC sem login (sem auth.uid) é recusada 
+PASS 1.8a FK composta: encomenda com cliente de outro usuário 
+PASS 1.8b FK composta: pagamento com user_id diferente da encomenda 
+PASS 1.8c FK composta: item com user_id diferente da encomenda 
+PASS 1.9.encomendas.ins escrita direta (INSERT) em encomendas negada ao app 
+PASS 1.9.encomendas.upd escrita direta (UPDATE) em encomendas negada ao app 
+PASS 1.9.encomendas.del escrita direta (DELETE) em encomendas negada ao app 
+PASS 1.9.encomenda_itens.ins escrita direta (INSERT) em encomenda_itens negada ao app 
+PASS 1.9.encomenda_itens.upd escrita direta (UPDATE) em encomenda_itens negada ao app 
+PASS 1.9.encomenda_itens.del escrita direta (DELETE) em encomenda_itens negada ao app 
+PASS 1.9.encomenda_historico.ins escrita direta (INSERT) em encomenda_historico negada ao app 
+PASS 1.9.encomenda_historico.upd escrita direta (UPDATE) em encomenda_historico negada ao app 
+PASS 1.9.encomenda_historico.del escrita direta (DELETE) em encomenda_historico negada ao app 
+PASS 1.9.pagamentos.ins escrita direta (INSERT) em pagamentos negada ao app 
+PASS 1.9.pagamentos.upd escrita direta (UPDATE) em pagamentos negada ao app 
+PASS 1.9.pagamentos.del escrita direta (DELETE) em pagamentos negada ao app 
+PASS 1.9.devolucoes.ins escrita direta (INSERT) em devolucoes negada ao app 
+PASS 1.9.devolucoes.upd escrita direta (UPDATE) em devolucoes negada ao app 
+PASS 1.9.devolucoes.del escrita direta (DELETE) em devolucoes negada ao app 
+PASS 1.9.seq contador de numeração inacessível ao app 
+PASS 1.9.fn função interna proximo_numero_modulo inacessível ao app 
+PASS 1.10 status não muda por UPDATE direto mesmo com privilégio total 
+
+== G2 Clientes
+PASS 2.1 user_id do cliente não pode ser trocado 
+PASS 2.2 arquivar preenche arquivado_em e reativar limpa 
+PASS 2.3 telefone_digitos gerado 
+PASS 2.4 cliente com encomendas não pode ser excluído 
+PASS 2.5 nome vazio rejeitado 
+PASS 2.6 encomenda para cliente arquivado é recusada 
+
+== G3 Numeração
+PASS 3.1 numeração sequencial por usuário (1,2,3) 
+PASS 3.2 outro usuário começa em #000001 (independente) 
+PASS 3.3 formato visual #000004 
+PASS 3.4a cancelar encomenda 
+PASS 3.4b número de encomenda cancelada não é reaproveitado (próxima=5) 
+PASS 3.5a número é imutável (update direto) 
+PASS 3.5b duplicidade de número por usuário é rejeitada 
+PASS 3.6a concorrência: 20 criações paralelas -> C sem duplicados/lacunas 
+PASS 3.6b concorrência: D independente sem duplicados/lacunas 
+PASS 3.7a idempotência: mesma chave devolve a mesma encomenda 
+PASS 3.7b idempotência sob concorrência (8 paralelas, 1 criada) 
+PASS 3.7c sem lacunas após chaves repetidas 
+
+== G4 Cadastro de encomenda
+PASS 4.1 total = soma dos itens (2x150 + 35,50 = 335,50) 
+PASS 4.2 item de receita usa nome/preço da receita; personalizado preservado 
+PASS 4.3 entrega: endereço copiado para a encomenda 
+PASS 4.4 retirada não grava endereço 
+PASS 4.5a entrega sem endereço é recusada 
+PASS 4.5b entrega com endereço em branco é recusada 
+PASS 4.5c constraint no banco: entrega sem endereço (insert direto) 
+PASS 4.6a sem itens é recusada 
+PASS 4.6b quantidade zero é recusada 
+PASS 4.6c total zero é recusado 
+PASS 4.6d sem data é recusada 
+PASS 4.6e tipo inválido é recusado 
+PASS 4.7 snapshots de nome/telefone gravados 
+PASS 4.8 alterar cliente depois NÃO altera snapshot da encomenda 
+PASS 4.9a reatribuir cliente da encomenda é proibido (banco) 
+PASS 4.9b alterar snapshot é proibido 
+PASS 4.10 status inicial = aguardando_confirmacao 
+PASS 4.11 atualizar dados (data/endereço) registra histórico 
+
+== G5 Pagamentos
+PASS 5.1 sinal de 50% inferido 
+PASS 5.2 recebido=100, saldo=100, situação parcial 
+PASS 5.3 segundo pagamento = saldo -> final 
+PASS 5.4 quitada, saldo 0 
+PASS 5.5 pagamento acima do saldo é recusado 
+PASS 5.6 pagamento integral antecipado 
+PASS 5.7 valor qualquer -> complementar 
+PASS 5.8a sinal explícito diferente de 50% recusado 
+PASS 5.8b segundo sinal ativo recusado 
+PASS 5.9a valor zero recusado 
+PASS 5.9b valor negativo recusado 
+PASS 5.9c 3 casas decimais recusado 
+PASS 5.9d forma inválida recusada 
+PASS 5.10 forma/valor/data/observações gravados 
+PASS 5.11 idempotência de pagamento: mesma chave, um só lançamento 
+PASS 5.12 concorrência: 2 pagamentos de 100 com saldo 120 -> apenas 1 aceito e recebido<=total 
+PASS 5.13 pagamento não altera status (independentes) 
+
+== G6 Anulação de pagamentos
+PASS 6.1 motivo obrigatório para anular 
+PASS 6.2 anular pagamento 
+PASS 6.3 recebido cai para 100 e saldo volta a 100 
+PASS 6.4 registro continua existindo com responsável/data/motivo 
+PASS 6.5 anular duas vezes é recusado 
+PASS 6.6 vw_movimentacoes_caixa: recebimento + estorno datado 
+PASS 6.7 soma da caixa = recebido 
+PASS 6.8 editar valor de lançamento é proibido (banco) 
+PASS 6.9 apagar lançamento negado ao app 
+PASS 6.10 app não consegue anular direto (sem RPC) 
+PASS 6.11 anulação sem motivo no banco violada (check) 
+
+== G7 Bloqueio de edição de itens
+PASS 7.1 sem pagamento: itens editáveis 
+PASS 7.2 com pagamento ativo: itens bloqueados 
+PASS 7.2b bloqueio é atômico: itens e total intactos 
+PASS 7.3 insert direto de item com pagamento ativo (banco) bloqueado 
+PASS 7.4a anula um dos dois pagamentos 
+PASS 7.4b ainda há pagamento ativo -> bloqueado 
+PASS 7.5 todos anulados -> liberado 
+PASS 7.6a entrega 
+PASS 7.6b entregue: sem edição de itens 
+PASS 7.7 cancelada: sem edição de itens 
+PASS 7.8 entregue/cancelada sem edição de dados 
+
+== G8 Cancelamento
+PASS 8.1a motivo obrigatório 
+PASS 8.1b recebido esperado divergente é recusado 
+PASS 8.2 cancelar com recebido (esperado confere) 
+PASS 8.3 cancelada: retido=recebido=100, situação valor_retido, saldo 0 
+PASS 8.4 cancelamento preserva pagamentos (nada apagado) 
+PASS 8.5 sem novos recebimentos após cancelar 
+PASS 8.5b trigger de banco também recusa recebimento em cancelada 
+PASS 8.6.confirmada cancelada é terminal: não vai para confirmada 
+PASS 8.6.pronta cancelada é terminal: não vai para pronta 
+PASS 8.6.aguardando_confirmacao cancelada é terminal: não vai para aguardando_confirmacao 
+PASS 8.6d cancelada é terminal no banco (superuser também) 
+PASS 8.7 cancelar duas vezes recusado 
+PASS 8.8 entregue não cancela direto 
+PASS 8.9 desfazer entrega exige motivo 
+PASS 8.10 desfazer entrega e então cancelar 
+PASS 8.11 cancelar sem recebimentos: situação sem_recebimento 
+PASS 8.12 previsão no cancelamento maior que recebido recusada 
+PASS 8.13 cancelar já com previsão de devolução 
+
+== G9 Devoluções
+PASS 9.1 devolução real antes do cancelamento recusada 
+PASS 9.1b trigger de banco: devolução em não-cancelada recusada 
+PASS 9.2 devolução parcial: devolvido 50, retido 150, devolvido_parcial 
+PASS 9.3 devolvido > recebido recusado 
+PASS 9.4 devolução integral: retido 0, devolvido_integral 
+PASS 9.5 nada além do recebido (trigger de banco) 
+PASS 9.6a anulação de devolução exige motivo 
+PASS 9.6b anular devolução: retido volta a subir 
+PASS 9.6c após anular 50: devolvido 150 / retido 50 
+PASS 9.6d anular duas vezes recusado 
+PASS 9.6e devolução anulada permanece com responsável/data/motivo 
+PASS 9.7 caixa: devolução e estorno datados; líquido = recebido-devolvido 
+PASS 9.8 editar devolução proibido (banco) 
+PASS 9.9 apagar devolução negado ao app 
+PASS 9.10 idempotência de devolução 
+FAIL 9.11a anular pagamento pós-cancelamento é recusado se devolvido > recebido restante -> rc=0 err=
+FAIL 9.11b falha foi atômica: 1º pagamento continua ativo (recebido 200) -> ['200.00', '0', '80.00', '0', 'sem_recebimento', '-80.00', '', '', 'cancelada']
+PASS 9.12 anular pagamento pós-cancelamento permitido quando devolvido <= recebido novo 
+FAIL 9.13 ...mas o segundo anularia deixando devolvido>recebido -> rc=0 err=
+
+== G10 Previsão de devolução
+PASS 10.1 previsão exige encomenda cancelada 
+PASS 10.2 previsão > recebido recusada 
+PASS 10.3 definir previsão total pretendida = 120 
+PASS 10.4 após devolver 50: pendente 70, retido 150 
+PASS 10.5 previsão < devolvido recusada 
+PASS 10.6 alterar previsão para 160 (valor TOTAL) 
+PASS 10.7 encerrar previsão 
+PASS 10.8 devolução real continua possível após encerrar previsão 
+PASS 10.9 encerrar sem previsão vigente recusado 
+PASS 10.10 redefinir previsão depois de encerrar 
+PASS 10.11 histórico guarda definida/alterada/encerrada/definida 
+PASS 10.12 anular pagamento reduz previsão ao recebido restante (180 -> 100) 
+PASS 10.13 evento devolucao_prevista_ajustada registrado 
+PASS 10.14 previsão = valor não positivo recusada 
+
+== G11 Transições de status
+PASS 11.1 pular etapa recusado 
+PASS 11.2 avança confirmada/em_producao/pronta 
+PASS 11.3 entregar com saldo sem confirmação -> SALDO_PENDENTE 
+PASS 11.3b entregar confirmando saldo pendente 
+PASS 11.3c histórico registra saldo pendente confirmado 
+PASS 11.4 entrega não altera situação financeira (sem_pagamento, saldo 200) 
+PASS 11.5 voltar de entregue por alteração comum recusado 
+PASS 11.6 desfazer entrega -> pronta, entregue_em nulo, motivo no histórico 
+PASS 11.7 voltar uma etapa (pronta -> em_producao) registra status_revertido 
+PASS 11.8 voltar duas etapas recusado (em_producao -> aguardando) 
+PASS 11.9 status 'cancelada' só pela função de cancelamento 
+PASS 11.10 status inválido recusado 
+PASS 11.11 mesmo status recusado 
+PASS 11.12 entrega sem saldo não pede confirmação 
+PASS 11.13 pagamento posterior à entrega permitido (status independente) 
+
+== G12 Histórico/auditoria
+PASS 12.1 sequência completa de eventos 
+PASS 12.2 ator registrado = usuário 
+PASS 12.3 histórico imutável (UPDATE até como superuser) 
+PASS 12.4 histórico não apagável pelo app 
+PASS 12.5 status anterior/novo preservados 
+PASS 12.6 cancelamento guarda motivo e valor recebido 
+
+== G13 Views
+PASS 13.1 vw_clientes_resumo: contagens e valores 
+PASS 13.2 vw_encomendas_resumo: saldo/situação 
+PASS 13.3 views respeitam RLS (V não vê W) 
+
+== G14 Concorrência
+PASS 14.1 RPC aguarda a trava da encomenda (>=1.5s) em vez de furar a fila 
+PASS 14.2 pagamento x cancelamento em paralelo (6 rodadas): nenhum recebimento após cancelar 
+FAIL 14.3 anulações e devolução concorrentes mantêm devolvido <= recebido (6 rodadas) -> 3
+PASS 14.4 4 devoluções paralelas de 60 sobre recebido 100: só 1 passa 
+PASS 14.5 5 'confirmar' simultâneos: exatamente 1 vence 
+PASS 14.6 pagamento x troca de itens em paralelo: recebido nunca excede o total final 
+PASS 14.7 criações simultâneas de dois usuários sem erro 
+
+TOTAL 205  PASS 201  FAIL 4

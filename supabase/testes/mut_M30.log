@@ -1,0 +1,141 @@
+
+== F-PEDIDOS: entregue = 100% pago (testes obrigatórios 1-4)
+PASS 1 Pedido ENTREGUE gera entrada de 100% de total_venda (200), não de valor_total (150) 
+PASS 1b a entrada é datada em entregue_em (data efetiva da entrega) 
+PASS 1c nenhum registro de pagamento extra: só 1 linha em movimentacoes_caixa para o pedido 
+PASS 2 atualizar/consultar/reabrir NÃO duplica: continua 1 entrada e 1 evento ativo 
+PASS 2b índice único barra segunda entrada para o mesmo evento (direto no banco) 
+PASS 2c dois eventos ativos para o mesmo pedido são barrados 
+PASS 3c a entrada automática não pode ser anulada à mão (só desfazendo a entrega) 
+PASS 3 desfazer entrega: entrada original preservada + estorno; efeito líquido 0 
+PASS 3b evento original fica 'revertido' (não apagado) 
+PASS 3d reversão repetida não duplica o estorno 
+PASS 4 nova entrega gera NOVA entrada (novo evento) e preserva o histórico anterior 
+PASS 4b dois eventos: 1 revertido (histórico) e 1 ativo 
+PASS 4c cada entrada aponta para o seu próprio evento 
+
+== F-ENCOMENDAS: modelo financeiro aprovado intacto (testes obrigatórios 5-12)
+PASS 5-pre encomenda cadastrada sem pagamento: nenhuma linha no caixa 
+PASS 5 sinal fixo 50% gera entrada de 100 (origem encomenda) 
+PASS 6 pagamento antecipado 100% gera entrada de 200 
+PASS 7 pagamentos parciais/complementares: cada recebimento é uma entrada individual (3) 
+PASS 9 devolução PREVISTA (120) não vira saída 
+PASS 8 devolução EFETIVA vira uma saída (70); a previsão restante não conta 
+PASS 10 cancelamento SEM devolução: nenhuma saída fictícia criada 
+PASS 11 valor retido permanece como entrada (cancelamento não apaga pagamentos) 
+PASS 12 mesma chave: pagamento de encomenda não duplica 
+PASS 12b …e há exatamente 2 entradas (sinal + complementar) 
+PASS 12c encomenda ENTREGUE com saldo pendente NÃO é tratada como paga: caixa = só o recebido (100) 
+PASS 12d e a entrega da encomenda não gerou nenhuma entrada de pedido/automática 
+
+== F-DESPESAS: compras, consumo e custos fixos (testes obrigatórios 13-17)
+PASS 13 compra de insumo paga = saída efetiva (60) com insumo, quantidade, categoria, forma 
+PASS 13b estoque atualizado pela compra: 8 kg / R$100 (40+60), 1 movimento 'compra' 
+PASS 14 CONSUMO (baixa na entrega) NÃO gera saída: continua só a compra 
+PASS 14b …e o caixa só ganhou a entrada do pedido (+90) 
+PASS 15 custo fixo cadastrado e NÃO pago: nenhuma saída no caixa 
+PASS 15b …aparece como PENDENTE em despesas_fixas_mes 
+PASS 16 custo fixo pago = saída efetiva (800), categoria aluguel, origem custo_fixo 
+PASS 16b pago x pendente do mês: Aluguel pago (800), Internet pendente 
+PASS 16c categoria 'outros' vira outras_saidas e o valor pago pode diferir do cadastro 
+PASS 17 pagamento repetido do mesmo custo/mês é recusado 
+PASS 17b mesma chave de idempotência devolve o mesmo pagamento 
+PASS 17c duas chamadas simultâneas para o mesmo custo/mês: só 1 passa 
+PASS 17d índice único barra duplicidade direto no banco 
+PASS 17e anulado: histórico preservado (original + estorno) e o mês fica livre para novo pagamento 
+PASS 17f cadastro do custo fixo permanece intacto (nada convertido automaticamente) 
+
+== F-ESTOQUE: baixa automática na entrega (testes obrigatórios 18-24)
+PASS 18 Pedido com receita: baixa correta (3×200 g = 0,6 kg de farinha; 3×2 = 6 ovos) 
+PASS 18b custo unitário preservado após a baixa (R$ 8/kg) 
+PASS 18c movimento registrado com origem, pedido, item, insumo, quantidade e data 
+PASS 18d tudo no mesmo evento de entrega (id do evento nas duas linhas) 
+PASS 19 Encomenda com receita: baixa (2×200 g = 0,4 kg; 4 ovos) 
+PASS 19b movimento de estoque da encomenda aponta a encomenda e o item 
+PASS 20 item personalizado (sem receita) NÃO dá baixa (Pedido e Encomenda) 
+PASS 21 conversão ml→l: 2×250 ml = 0,5 l de leite (2 l → 1,5 l); kg/g já provado em 18/19 
+PASS 21b unidade incompatível: sem baixa inventada; aviso gravado no evento 
+PASS 22 estoque insuficiente BLOQUEIA a entrega com mensagem clara 
+PASS 22b a mensagem lista o insumo, a quantidade necessária e a disponível 
+PASS 22c pedido continua 'pronto_entrega' (entrega não concluída), sem evento e sem entrada 
+PASS 22d sem baixa parcial: os insumos suficientes (ovos, açúcar) também ficaram intactos 
+PASS 22e Encomenda com estoque insuficiente também não entrega e não baixa nada 
+PASS 22f estoque nunca fica negativo (nenhum insumo < 0) 
+PASS 22g com estoque reposto a entrega conclui e baixa tudo (farinha 2 kg → 0) 
+PASS 23 desfazer entrega devolve exatamente o estoque do pedido (farinha e ovos) 
+PASS 23b movimentos originais preservados + estornos registrados (2 baixas + 2 estornos) 
+PASS 23c reversão repetida não devolve o estoque duas vezes 
+PASS 23d movimento de estoque não pode ser editado nem estornado duas vezes 
+PASS 23e desfazer entrega de Encomenda também devolve o estoque (farinha +0,4 kg) 
+PASS 24 nova entrega do Pedido gera NOVA baixa vinculada ao novo evento (uma só vez) 
+PASS 24b atualizações que não mudam o evento NÃO baixam de novo 
+PASS 24c linhas de baixa do evento ativo != do evento revertido 
+
+== F-FINANCEIRO: datas efetivas, filtros, saldo, Análises x Fluxo (testes obrigatórios 25-30)
+PASS 25 compra tem a data do pagamento (3 dias atrás) 
+PASS 25b custo fixo é lançado na data do pagamento (35 dias atrás), não na competência 
+PASS 25c pedido entra na data da entrega (hoje) 
+PASS 25d data futura é recusada em compra e em custo fixo 
+PASS 26 filtro Hoje: só o pedido entregue hoje (120) 
+PASS 26b Últimos 7 dias: pedido 120 + venda 500 − compra 40 = 580 
+PASS 26c Período personalizado (30 dias): inclui a compra de 20 dias atrás (−30) 
+PASS 26d Período fora de qualquer lançamento = zero 
+PASS 26e o pagamento do custo fixo de 35 dias atrás só entra em período que o cubra 
+PASS 27 saldo = entradas efetivas − saídas efetivas (em todas as janelas) 
+PASS 27b previstos não entram: custo fixo pendente e saldo de encomenda não contam 
+PASS 28 Análises (DRE) não confunde indicadores: entradas manuais/compras mudam o caixa, NÃO o faturamento do DRE 
+PASS 28b faturamento do DRE = só pedidos entregues (120), inalterado por lançamentos de caixa 
+PASS 28c Lucro Estimado ≠ saldo de caixa: no mesmo período os dois números diferem 
+FAIL 29 critérios do Lucro Estimado documentados (faturamento de pedidos entregues, custo via ficha técnica, custos fixos proporcionais) -> docs
+FAIL 29b documento explica o que cada indicador representa (Fluxo ≠ Lucro Estimado) -> docs2
+PASS 30 nenhuma referência ATIVA a 'Lucro Líquido Real' em telas, componentes, serviços, tipos e migrations (docs/scripts de busca só citam o termo antigo para explicar a troca) 
+   (citam o termo antigo só para documentar/buscar: ['app/LEIA-ME_FLUXO_CAIXA.md', 'docs/LUCRO_ESTIMADO.md', 'scripts/buscar_lucro_liquido_real.ps1', 'supabase/buscar_lucro_no_banco.sql'] )
+
+== F-SEGURANÇA: isolamento, RLS e integridade (testes obrigatórios 31-33)
+PASS 31 entrega de X não cria movimentações de caixa/estoque/evento para Y 
+PASS 31b Y não enxerga caixa, eventos nem movimentos de X (RLS) 
+PASS 32 estoque de OUTRO usuário referenciado numa receita NÃO é alterado 
+PASS 32b …e o estoque do próprio usuário foi baixado normalmente (0,2 kg) 
+PASS 32c Y não registra compra no estoque de X 
+PASS 32d Y não paga custo fixo de X 
+PASS 32e Y não consulta pedidos entregues de X para preenchimento 
+PASS 32f gerar_entradas_pedidos_entregues(true) de Y só enxerga pedidos de Y (0) 
+PASS 33 RLS ligada com UMA política (só SELECT) nas 3 tabelas novas/alteradas 
+PASS 33.eventos_entrega.UPDATE app não faz UPDATE direto em eventos_entrega 
+PASS 33.eventos_entrega.DELETE app não faz DELETE direto em eventos_entrega 
+PASS 33.estoque_movimentacoes.UPDATE app não faz UPDATE direto em estoque_movimentacoes 
+PASS 33.estoque_movimentacoes.DELETE app não faz DELETE direto em estoque_movimentacoes 
+PASS 33b anon não lê as tabelas novas 
+PASS 33c anon não executa as RPCs novas 
+PASS 33d funções internas (h_*, gatilhos) não executáveis pelo app 
+PASS 33e evento de entrega não pode ser editado 
+PASS 33f movimento de estoque não pode ser editado 
+PASS 33g excluir o Pedido preserva evento, entrada de caixa e baixas (vínculo vira NULL) 
+PASS 33h excluir o custo fixo preserva o pagamento com nome gravado (snapshot) 
+PASS 33i insumo usado em ficha técnica não pode ser excluído (RESTRICT preservado) 
+PASS 33j constraint: compra com categoria de saída inválida é recusada 
+PASS 33k constraint: custo fixo com competência fora do intervalo é recusado 
+
+== F-EXTRAS: atomicidade, concorrência, compras, preenchimento retroativo
+PASS X1 duas entregas simultâneas disputando o mesmo estoque: só 1 passa; estoque nunca negativo 
+PASS X1b a entrega que falhou não deixou entrada nem evento 
+PASS X2 compra: quantidade e valor somam (2+2 = 4 kg; 16+60 = 76) 
+PASS X2b compra em g convertida para a unidade do estoque (500 g = 0,5 kg) 
+PASS X2c unidade incompatível na compra é recusada 
+PASS X2d p_atualizar_estoque=false: saída registrada, estoque intocado 
+PASS X3 anular compra reverte o estoque e estorna o caixa (volta a 4 kg / 76) 
+FAIL X3b anular compra com estoque já consumido NÃO deixa negativo: erro claro e nada muda -> ('', '-1.8|-57')
+FAIL X3c …e permite anular só o caixa (p_reverter_estoque=false), sem mexer no estoque -> ('ERROR:  Movimentação já anulada.\nCONTEXT:  PL/pgSQL function anular_compra_insumo(uuid,text,boolean) line 10 at RAISE\n', '-1.8|-57')
+PASS X3d anular compra duas vezes é recusado 
+PASS X4 prévia lista os pedidos entregues sem entrada, com a situação de cada um 
+PASS X4b gerar sem confirmação é recusado 
+PASS X4c confirmando: 1 gerado (150), 1 ignorado (sem total_venda: NUNCA usa valor_total) 
+PASS X4d entrada retroativa na data original da entrega e recebimento manual antigo estornado (sem contar 2×) 
+PASS X4e preenchimento não baixa estoque retroativamente e é idempotente (2ª chamada não gera nada) 
+PASS X4f desfazer a entrega de um pedido retroativo estorna a entrada (líquido 0) 
+PASS X5 fluxo_caixa_resumo separa saídas por origem (manual/compras/custos fixos/encomendas) 
+PASS X5b saídas totais = soma das saídas por origem 
+PASS X6 evento de Encomenda existe, sem valor de caixa 
+PASS X7 RPC de recebimento manual antiga responde com mensagem clara 
+
+TOTAL 124  PASS 120  FAIL 4

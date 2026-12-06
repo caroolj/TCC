@@ -1,0 +1,27 @@
+PASS E1 insumo novo: sempre pergunta
+PASS E2 edição com quantidade MAIOR: pergunta e informa a diferença (1000 g)
+PASS E3 edição com quantidade MENOR: não pergunta (é correção)
+PASS E4 edição com a MESMA quantidade (só preço/nome): não pergunta
+PASS E5 edição que troca a unidade, mesmo com número maior: não pergunta
+PASS E6 ruído de ponto flutuante (0.1+0.2 vs 0.3) não dispara pergunta
+PASS E7 edição sem o item original carregado: não pergunta (não arrisca lançar no caixa)
+PASS E8 aumento fracionado: 0,5 kg → 1,25 kg = +0,75
+PASS E9 novo: nome sem espaços, quantidade "1000", valor "12,5", mínimo 200
+PASS E10 novo sem mínimo (0): vai nulo
+PASS E11 texto da sugestão volta ao mesmo número no campo da compra (vírgula ↔ ponto)
+PASS E12 aumento 500→1500 g e R$ 10→30: compra de 1000 g por R$ 20 (só a diferença)
+PASS E13 aumento sem subir o preço: valor em branco (usuário informa o que pagou)
+PASS E14 depois da compra só nome/mínimo pendentes: igual = não grava; nome novo ou mínimo novo = grava
+PASS E15 Sim (insumo novo): insumo criado com 1000 g | R$ 12,5 | mínimo 200
+PASS E16 a saída aparece no Fluxo de Caixa (origem compra, categoria insumos, 12,5) e entra no filtro Insumos
+PASS E17 o filtro "Insumos" do caixa passa a mostrar a compra (antes ficava vazio)
+PASS E18 toque duplo / reenvio com a mesma chave: mesma compra, 1 insumo só
+PASS E19 valor zero é recusado e NÃO deixa insumo criado pela metade
+PASS E20 Sim (aumento): o estoque termina exatamente como o usuário digitou (1500 g | R$ 30) e o caixa sai só R$ 20
+PASS E21 "Não": salvarSomenteEstoque só grava em estoque (sem RPC nem serviço de caixa)
+PASS E22 a tela de Estoque não grava nada ao responder Sim: só abre o modal (o banco é chamado pelo modal, ao confirmar)
+PASS E23 a pergunta tem as 3 saídas: Voltar / Não / Sim (insumo novo e aumento)
+PASS E24 cancelar a compra volta ao formulário sem gravar (aoFecharCompra reabre o formulário)
+PASS E25 outro usuário não vê o insumo novo nem a compra
+
+25 passaram, 0 falharam
