@@ -137,7 +137,7 @@ export default function FinanceiroScreen() {
           <Text style={styles.erro}>Não foi possível calcular o DRE: {(erroDre as Error).message}</Text>
         ) : dre ? (
           <>
-            <Linha label="Faturamento (pedidos entregues)" valor={dre.faturamento} />
+            <Linha label="Faturamento (pedidos e encomendas entregues)" valor={dre.faturamento} />
             <Linha label="Custos de insumos (estimados)" valor={dre.custos_variaveis} negativo />
             <Linha label="Custos fixos (rateio do período)" valor={dre.custos_fixos} negativo />
             <View style={styles.divisor} />
@@ -148,11 +148,11 @@ export default function FinanceiroScreen() {
               </Text>
             </View>
             <Text style={styles.sub}>
-              {dre.pedidos_entregues} pedido(s) entregue(s)
+              {dre.pedidos_entregues} entrega(s) concluída(s) (pedidos e encomendas)
               {dre.margem_liquida != null ? ` • margem estimada ${dre.margem_liquida.toFixed(1)}%` : ''}
             </Text>
             {dre.pedidos_entregues === 0 && (
-              <Text style={styles.aviso}>Nenhum pedido entregue neste período.</Text>
+              <Text style={styles.aviso}>Nenhum pedido ou encomenda entregue neste período.</Text>
             )}
           </>
         ) : null}

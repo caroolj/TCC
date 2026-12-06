@@ -15,7 +15,7 @@ export function traduzirErro(error: any): ErroNegocio {
   if (/network request failed|failed to fetch|network error|timeout/i.test(bruto)) {
     return new ErroNegocio('Sem conexão com o servidor. Verifique a internet e tente novamente.', 'REDE');
   }
-  const m = bruto.match(/^(SALDO_PENDENTE|RECEBIDO_DIVERGENTE):\s*(.*)$/s);
+  const m = bruto.match(/^(SALDO_PENDENTE|RECEBIDO_DIVERGENTE|ESTOQUE_INSUFICIENTE|ESTOQUE_JA_CONSUMIDO):\s*(.*)$/s);
   if (m) return new ErroNegocio(m[2], m[1]);
   if (error?.code === '42501' || /permission denied|row-level security/i.test(bruto)) {
     return new ErroNegocio('Operação não permitida para esta conta.', 'PERMISSAO');

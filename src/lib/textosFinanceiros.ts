@@ -11,7 +11,7 @@ export const LUCRO_ESTIMADO = {
   resumo:
     'Estimativa do resultado do período. Não é o lucro líquido efetivo do negócio e não é o saldo disponível em caixa.',
   criterios: [
-    'Faturamento: segue os critérios atuais do módulo Financeiro (pedidos entregues, pela data de entrega).',
+    'Faturamento: segue os critérios atuais do módulo Financeiro (pedidos e encomendas entregues, pela data de entrega).',
     'Custos de insumos: estimados conforme as fichas técnicas (receitas) e os dados de estoque.',
     'Custos fixos: soma dos custos fixos mensais cadastrados, rateada proporcionalmente aos dias do período (lógica atual de apuração).',
     'Resultado: uma estimativa, não uma comprovação do lucro líquido efetivo.',
@@ -26,5 +26,5 @@ export const TEXTO_FLUXO = {
   saldo: 'Saldo do período',
   formulaSaldo: 'Saldo do período = entradas efetivas − saídas efetivas.',
   naoELucro:
-    'O saldo do período é o dinheiro que realmente entrou e saiu. Ele não é o Lucro Estimado, que é calculado à parte no Financeiro, com base em pedidos entregues e custos estimados.',
+    'O saldo do período é o dinheiro que realmente entrou e saiu. Ele não é o Lucro Estimado, que é calculado à parte no Financeiro, com base em pedidos e encomendas entregues e custos estimados.',
 } as const;

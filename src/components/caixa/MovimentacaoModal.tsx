@@ -1,47 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { E } from '../encomendas/estilos';
-import { ModalOperacao, Linha } from '../encomendas/ModalOperacao';
+import { ModalOperacao } from '../encomendas/ModalOperacao';
 import { CampoDataHora } from '../encomendas/CampoDataHora';
-import { EstadoTela } from '../encomendas/EstadoTela';
 import { FORMAS, arred2, parseNumero } from '../../lib/encomendas';
 import { categoriasDe } from '../../lib/fluxoCaixa';
-import { formatarMoeda } from '../../lib/custo';
-import {
-  listarPedidosParaCaixa, novaChave, registrarEntradaPedido, registrarMovimentacao,
-} from '../../services/fluxoCaixaService';
-import { useCarregar } from '../../hooks/useCarregar';
+import { novaChave, registrarMovimentacao } from '../../services/fluxoCaixaService';
 import { FormaPagamento } from '../../types/encomendas';
-import { PedidoParaCaixa } from '../../types/fluxoCaixa';
 
-export type ModoMovimentacao = 'entrada' | 'saida' | 'pedido';
+/** Pedido entregue já gera a entrada sozinho; compra e custo fixo têm formulários próprios. Aqui: só lançamentos avulsos. */
+export type ModoMovimentacao = 'entrada' | 'saida';
 
 interface Props { modo: ModoMovimentacao | null; onFechar: () => void; onConcluido: (msg: string) => void }
 
-const TITULO: Record<ModoMovimentacao, string> = {
-  entrada: 'Entrada manual', saida: 'Saída manual', pedido: 'Recebimento de pedido',
-};
-
-/** Seleção do pedido: lista só pedidos não cancelados e mostra o que já foi lançado no caixa (nunca status_pagamento). */
-function SeletorPedido({ selecionado, onSelecionar }: { selecionado: string | null; onSelecionar: (p: PedidoParaCaixa) => void }) {
-  const { dados, carregando, erro, recarregar } = useCarregar(listarPedidosParaCaixa);
-  return (
-    <EstadoTela carregando={carregando && !dados} erro={dados ? null : erro} onTentarNovamente={recarregar}
-      vazio={!!dados && dados.length === 0} textoVazio="Nenhum pedido disponível." icone="receipt-outline">
-      <ScrollView style={{ maxHeight: 190 }} nestedScrollEnabled>
-        {(dados ?? []).map(p => (
-          <TouchableOpacity key={p.id} style={[E.card, { padding: 10, marginBottom: 6 }, selecionado === p.id && { borderColor: '#2980B9', borderWidth: 2 }]}
-            onPress={() => onSelecionar(p)}>
-            <Text style={{ fontWeight: '600', color: '#2C3E50' }}>{p.cliente_nome}</Text>
-            <Text style={E.textoSuave}>
-              Total {p.total_venda === null ? 'não informado' : formatarMoeda(p.total_venda)} · já lançado no caixa {formatarMoeda(p.recebido_no_caixa)}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-    </EstadoTela>
-  );
-}
+const TITULO: Record<ModoMovimentacao, string> = { entrada: 'Entrada manual', saida: 'Saída manual' };
 
 export function MovimentacaoModal({ modo, onFechar, onConcluido }: Props) {
   const [valor, setValor] = useState('');
@@ -50,34 +22,25 @@ export function MovimentacaoModal({ modo, onFechar, onConcluido }: Props) {
   const [forma, setForma] = useState<FormaPagamento | null>(null);
   const [data, setData] = useState<Date>(new Date());
   const [obs, setObs] = useState('');
-  const [pedido, setPedido] = useState<PedidoParaCaixa | null>(null);
   const [chave, setChave] = useState(novaChave());
 
   // cada abertura = formulário limpo + nova chave de idempotência
   useEffect(() => {
     if (!modo) return;
-    setValor(''); setDescricao(''); setForma(null); setData(new Date()); setObs(''); setPedido(null);
-    setCategoria(modo === 'saida' ? '' : modo === 'entrada' ? 'outras_entradas' : 'venda');
+    setValor(''); setDescricao(''); setForma(null); setData(new Date()); setObs('');
+    setCategoria(modo === 'saida' ? '' : 'outras_entradas');
     setChave(novaChave());
   }, [modo]);
 
   const v = useMemo(() => arred2(parseNumero(valor)), [valor]);
   const valorOk = Number.isFinite(v) && v > 0;
   const cats = categoriasDe(modo === 'saida' ? 'saida' : 'entrada');
-  const restante = pedido && pedido.total_venda !== null && pedido.total_venda > 0
-    ? arred2(pedido.total_venda - pedido.recebido_no_caixa) : null;
-  const excede = restante !== null && valorOk && v > restante;
-  const valido = valorOk && !excede && (modo === 'pedido' ? !!pedido : descricao.trim().length > 0 && !!categoria);
+  const valido = valorOk && descricao.trim().length > 0 && !!categoria;
 
   const confirmar = async () => {
     if (!modo) return;
-    if (modo === 'pedido') {
-      await registrarEntradaPedido({ pedidoId: pedido!.id, valor: v, forma, data, observacoes: obs, chave });
-      onConcluido('Recebimento registrado no caixa.');
-    } else {
-      await registrarMovimentacao({ natureza: modo, valor: v, descricao: descricao.trim(), categoria, forma, data, observacoes: obs, chave });
-      onConcluido(modo === 'entrada' ? 'Entrada registrada no caixa.' : 'Saída registrada no caixa.');
-    }
+    await registrarMovimentacao({ natureza: modo, valor: v, descricao: descricao.trim(), categoria, forma, data, observacoes: obs, chave });
+    onConcluido(modo === 'entrada' ? 'Entrada registrada no caixa.' : 'Saída registrada no caixa.');
   };
 
   if (!modo) return null;
@@ -86,36 +49,29 @@ export function MovimentacaoModal({ modo, onFechar, onConcluido }: Props) {
       textoConfirmar="Registrar" corConfirmar={modo === 'saida' ? '#C0392B' : '#27AE60'}
       desabilitarConfirmar={!valido} mostrarAvisoExterno
       subtitulo={modo === 'saida' ? 'Registre apenas pagamentos que já foram feitos.' : 'Registre apenas valores que já foram recebidos.'}>
-      {modo === 'pedido' ? (
-        <>
-          <Text style={E.label}>Pedido</Text>
-          <SeletorPedido selecionado={pedido?.id ?? null} onSelecionar={setPedido} />
-          {pedido && restante !== null ? <Linha rotulo="Ainda sem lançamento no caixa" valor={formatarMoeda(Math.max(restante, 0))} /> : null}
-        </>
+      {modo === 'entrada' ? (
+        <View style={E.aviso}><Text style={E.avisoTexto}>
+          Pedido entregue, recebimentos de Encomendas e devoluções já entram sozinhos no caixa. Compras de insumos e custos fixos têm lançamento próprio. Use aqui só entradas avulsas.
+        </Text></View>
       ) : (
-        <>
-          {modo === 'entrada' ? (
-            <View style={E.aviso}><Text style={E.avisoTexto}>
-              Recebimentos de Encomendas e devoluções a clientes já entram sozinhos no caixa quando registrados na própria encomenda. Não lance aqui de novo.
-            </Text></View>
-          ) : null}
-          <Text style={E.label}>Descrição</Text>
-          <TextInput style={E.input} value={descricao} onChangeText={setDescricao} maxLength={200}
-            placeholder={modo === 'saida' ? 'Ex.: Compra de farinha' : 'Ex.: Venda de balcão'} />
-          <Text style={E.label}>Categoria</Text>
-          <View style={E.chipRow}>
-            {cats.map(c => (
-              <TouchableOpacity key={c.valor} style={[E.chip, categoria === c.valor && E.chipAtivo]} onPress={() => setCategoria(c.valor)}>
-                <Text style={[E.chipTexto, categoria === c.valor && E.chipTextoAtivo]}>{c.rotulo}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </>
+        <View style={E.aviso}><Text style={E.avisoTexto}>
+          Para compra de insumos use "Compra de insumos" e para custos fixos cadastrados use "Pagar custo fixo": assim o estoque e o controle de pago/pendente ficam corretos.
+        </Text></View>
       )}
+      <Text style={E.label}>Descrição</Text>
+      <TextInput style={E.input} value={descricao} onChangeText={setDescricao} maxLength={200}
+        placeholder={modo === 'saida' ? 'Ex.: Taxa da maquininha' : 'Ex.: Venda de balcão'} />
+      <Text style={E.label}>Categoria</Text>
+      <View style={E.chipRow}>
+        {cats.map(c => (
+          <TouchableOpacity key={c.valor} style={[E.chip, categoria === c.valor && E.chipAtivo]} onPress={() => setCategoria(c.valor)}>
+            <Text style={[E.chipTexto, categoria === c.valor && E.chipTextoAtivo]}>{c.rotulo}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
       <Text style={E.label}>Valor (R$)</Text>
       <TextInput style={E.input} value={valor} onChangeText={setValor} keyboardType="decimal-pad" placeholder="0,00" />
-      {excede ? <Text style={E.erroTexto}>O valor ultrapassa o total do pedido ({formatarMoeda(restante!)} restantes).</Text> : null}
 
       <Text style={E.label}>Forma de pagamento (opcional)</Text>
       <View style={E.chipRow}>

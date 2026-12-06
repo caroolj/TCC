@@ -21,8 +21,24 @@ export const ROTULO_CATEGORIA = (c: string): string =>
   [...CATEGORIAS_ENTRADA, ...CATEGORIAS_SAIDA].find(x => x.valor === c)?.rotulo
   ?? (c === 'devolucao_cliente' ? 'Devolução a cliente' : c);
 
-export const ROTULO_ORIGEM: Record<OrigemCaixa, string> = { manual: 'Manual', pedido: 'Pedido', encomenda: 'Encomenda' };
-export const COR_ORIGEM: Record<OrigemCaixa, string> = { manual: '#7F8C8D', pedido: '#2980B9', encomenda: '#8E44AD' };
+export const ROTULO_ORIGEM: Record<OrigemCaixa, string> = {
+  manual: 'Manual', pedido: 'Pedido entregue', encomenda: 'Encomenda', compra: 'Compra de insumo', custo_fixo: 'Custo fixo',
+};
+export const COR_ORIGEM: Record<OrigemCaixa, string> = {
+  manual: '#7F8C8D', pedido: '#2980B9', encomenda: '#8E44AD', compra: '#D35400', custo_fixo: '#34495E',
+};
+
+/** Categorias aceitas em compras (iguais às do banco: registrar_compra_insumo). */
+export const CATEGORIAS_COMPRA: { valor: 'insumos' | 'embalagens'; rotulo: string }[] = [
+  { valor: 'insumos', rotulo: 'Insumos' }, { valor: 'embalagens', rotulo: 'Embalagens' },
+];
+
+/** Unidades aceitas na compra (o banco converte para a unidade do estoque; famílias diferentes são recusadas). */
+export const UNIDADES_COMPRA = ['g', 'kg', 'ml', 'l', 'un'];
+
+/** Primeiro dia do mês (YYYY-MM-01) da data informada. */
+export const competenciaDe = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+export const rotuloCompetencia = (iso: string): string => { const [a, m] = iso.split('-'); return `${m}/${a}`; };
 
 /** Categorias oferecidas no filtro do histórico (inclui 'devolucao_cliente', que só nasce das Encomendas). */
 export const CATEGORIAS_FILTRO = (n: 'todas' | NaturezaCaixa): { valor: string; rotulo: string }[] =>
@@ -32,9 +48,11 @@ export const CATEGORIAS_FILTRO = (n: 'todas' | NaturezaCaixa): { valor: string; 
 
 export const categoriasDe = (n: NaturezaCaixa) => (n === 'entrada' ? CATEGORIAS_ENTRADA : CATEGORIAS_SAIDA);
 
-/** Só lançamentos originais manuais/de Pedido podem ser anulados aqui; os de Encomenda são anulados na própria encomenda. */
+/** Anulam-se aqui os lançamentos originais manuais, de compra e de custo fixo. Os de Encomenda são anulados na própria
+ *  encomenda; a entrada de Pedido nasce da entrega e só se estorna desfazendo a entrega do pedido. */
 export function podeAnularAqui(i: FluxoItem): boolean {
-  return i.origem !== 'encomenda' && (i.movimento === 'entrada' || i.movimento === 'saida');
+  return (i.origem === 'manual' || i.origem === 'compra' || i.origem === 'custo_fixo')
+    && (i.movimento === 'entrada' || i.movimento === 'saida');
 }
 
 const dois = (n: number) => String(n).padStart(2, '0');

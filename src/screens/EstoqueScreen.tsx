@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { 
   View, 
   Text, 
@@ -15,6 +15,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useFocusEffect } from '@react-navigation/native';
+import { CompraInsumoModal, SugestaoCompra } from '../components/caixa/CompraInsumoModal';
+import {
+  formatarParaCampo, perguntaDeCompra, precisaAtualizarNomeMinimo, sugestaoAumento, sugestaoNovo,
+} from '../lib/estoqueCompra';
 
 const UNIDADES_MEDIDA = ['g', 'kg', 'ml', 'L', 'un'];
 
@@ -50,6 +54,20 @@ export default function EstoqueScreen() {
   const [salvando, setSalvando] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
 
+  // Pergunta "Isso foi uma compra?": quando o usuário responde Sim, o formulário some e abre o modal de compra
+  // (o Fluxo de Caixa registra a saída). O formulário continua preenchido para o caso de ele voltar.
+  const [compra, setCompra] = useState<SugestaoCompra | null>(null);
+
+  // Aviso de sucesso (toast)
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mostrarToast = (t: string) => {
+    setToast(t);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3000);
+  };
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
+
   const carregarEstoque = async () => {
     if (!user) return;
     try {
@@ -80,24 +98,61 @@ export default function EstoqueScreen() {
     carregarEstoque();
   }, [user]);
 
-  const handleSalvarItem = async () => {
+  const handleSalvarItem = () => {
     if (!nome.trim() || !quantidade.trim() || !precoTotal.trim()) {
       Alert.alert('Atenção', 'Preencha o nome, a quantidade comprada e o preço total.');
       return;
     }
+    const qtdNum = lerNumero(quantidade);
+    const precoNum = lerNumero(precoTotal);
 
+    const original = editandoId ? itensEstoque.find((i) => i.id === editandoId) ?? null : null;
+    const pergunta = perguntaDeCompra({ editando: !!editandoId, original, quantidadeNova: qtdNum, unidadeNova: unidadeMedida });
+
+    if (pergunta.tipo === 'novo') {
+      // Insumo novo: foi uma compra paga, ou é estoque que já existia?
+      Alert.alert(
+        'Isso foi uma compra?',
+        `Você comprou e pagou ${formatarParaCampo(qtdNum)} ${unidadeMedida} de "${nome.trim()}" por ${formatarMoeda(precoNum)}?\n\n` +
+        'Se sim, esse valor sai do Fluxo de Caixa. Se esse estoque você já tinha, ele entra só no estoque, sem mexer no caixa.',
+        [
+          { text: 'Voltar', style: 'cancel' },
+          { text: 'Não, já tinha', onPress: () => salvarSomenteEstoque() },
+          { text: 'Sim, foi compra', onPress: () => iniciarCompraNovo(qtdNum, precoNum) },
+        ],
+      );
+      return;
+    }
+
+    if (pergunta.tipo === 'aumento' && original) {
+      Alert.alert(
+        'Isso foi uma compra?',
+        `Você aumentou "${original.nome}" em ${formatarParaCampo(pergunta.delta)} ${original.unidade_medida}.\n\n` +
+        'Se foi uma compra paga, o valor sai do Fluxo de Caixa e a quantidade é somada ao estoque. ' +
+        'Se é só uma correção (ex.: você contou e tinha mais), o estoque é ajustado sem mexer no caixa.',
+        [
+          { text: 'Voltar', style: 'cancel' },
+          { text: 'Não, só corrigir', onPress: () => salvarSomenteEstoque() },
+          { text: 'Sim, foi compra', onPress: () => iniciarCompraAumento(original, qtdNum, precoNum) },
+        ],
+      );
+      return;
+    }
+
+    // Redução, mesma quantidade, só preço/nome/mínimo, ou troca de unidade: é correção, salva direto.
+    salvarSomenteEstoque();
+  };
+
+  /** "Não": salva só no Estoque, como sempre foi (insumo novo, ou edição que sobrescreve quantidade e preço). */
+  const salvarSomenteEstoque = async () => {
     try {
       setSalvando(true);
-      const qtdNum = lerNumero(quantidade);
-      const precoNum = lerNumero(precoTotal);
-      const minNum = lerNumero(estoqueMinimo);
-
       const dados = {
         nome: nome.trim(),
-        quantidade: qtdNum,
+        quantidade: lerNumero(quantidade),
         unidade_medida: unidadeMedida,
-        preco_total: precoNum,
-        estoque_minimo: minNum,
+        preco_total: lerNumero(precoTotal),
+        estoque_minimo: lerNumero(estoqueMinimo),
       };
 
       if (editandoId) {
@@ -111,11 +166,54 @@ export default function EstoqueScreen() {
       setModalVisible(false);
       limparFormulario();
       carregarEstoque();
+      mostrarToast('Salvo no estoque (sem lançamento no caixa).');
     } catch (error: any) {
       Alert.alert('Erro', error.message || 'Erro ao guardar item no estoque.');
     } finally {
       setSalvando(false);
     }
+  };
+
+  /** "Sim" para insumo novo: abre a compra com tudo preenchido. O insumo só é criado quando a compra é confirmada. */
+  const iniciarCompraNovo = (qtdNum: number, precoNum: number) => {
+    if (!(precoNum > 0)) {
+      Alert.alert('Atenção', 'Para registrar a compra, informe o preço total pago (maior que zero).');
+      return;
+    }
+    if (!(qtdNum > 0)) {
+      Alert.alert('Atenção', 'Para registrar a compra, informe a quantidade comprada (maior que zero).');
+      return;
+    }
+    setCompra(sugestaoNovo({ nome, unidade: unidadeMedida, quantidade: qtdNum, precoTotal: precoNum, estoqueMinimo: lerNumero(estoqueMinimo) }));
+    setModalVisible(false);
+  };
+
+  /** "Sim" para aumento de quantidade: a compra é só a DIFERENÇA (quantidade e valor); o valor sugerido vem da edição. */
+  const iniciarCompraAumento = (original: any, qtdNum: number, precoNum: number) => {
+    setCompra(sugestaoAumento(original, qtdNum, precoNum));
+    setModalVisible(false);
+  };
+
+  /** Compra confirmada: fecha tudo, aplica nome/mínimo se foram editados (a quantidade e o valor já foram pela compra). */
+  const aoConcluirCompra = async (msg: string) => {
+    const emEdicao = editandoId;
+    const novoNome = nome.trim();
+    const novoMinimo = lerNumero(estoqueMinimo);
+    const original = emEdicao ? itensEstoque.find((i) => i.id === emEdicao) : null;
+    setCompra(null);
+    limparFormulario();
+    mostrarToast(msg);
+    if (emEdicao && original && precisaAtualizarNomeMinimo(original, novoNome, novoMinimo)) {
+      const { error } = await supabase.from('estoque').update({ nome: novoNome, estoque_minimo: novoMinimo }).eq('id', emEdicao);
+      if (error) Alert.alert('Atenção', 'A compra foi registrada, mas não foi possível salvar o nome/mínimo editados.');
+    }
+    carregarEstoque();
+  };
+
+  /** Fechou a compra sem confirmar: nada foi gravado; volta ao formulário como estava. */
+  const aoFecharCompra = () => {
+    setCompra(null);
+    setModalVisible(true);
   };
 
   const handleExcluirItem = (id: string, nomeItem: string) => {
@@ -140,9 +238,6 @@ export default function EstoqueScreen() {
       ]
     );
   };
-
-  const formatarParaCampo = (valor: number | string) =>
-    String(Number(valor)).replace('.', ',');
 
   const abrirEdicao = (item: any) => {
     setEditandoId(item.id);
@@ -266,6 +361,15 @@ export default function EstoqueScreen() {
         <Ionicons name="add" size={30} color="#FFF" />
       </TouchableOpacity>
 
+      {toast && (
+        <View style={styles.toast} pointerEvents="none">
+          <Text style={styles.toastText}>{toast}</Text>
+        </View>
+      )}
+
+      {/* Compra paga (Fluxo de Caixa): aberta quando o usuário responde "Sim, foi compra" */}
+      <CompraInsumoModal visivel={!!compra} sugestao={compra} onFechar={aoFecharCompra} onConcluido={aoConcluirCompra} />
+
       {/* Modal */}
       <Modal visible={modalVisible} animationType="fade" transparent={true}>
         <View style={styles.modalOverlay}>
@@ -289,7 +393,7 @@ export default function EstoqueScreen() {
 
               <View style={styles.rowInputs}>
                 <View style={{ flex: 1, marginRight: 8 }}>
-                  <Text style={styles.label}>Qtd Comprada *</Text>
+                  <Text style={styles.label}>Quantidade *</Text>
                   <TextInput
                     style={styles.input}
                     placeholder="Ex: 1000 ou 2"
@@ -394,6 +498,8 @@ const styles = StyleSheet.create({
   acoesContainer: { flexDirection: 'row', alignItems: 'center' },
   editIconButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#EAEDED', justifyContent: 'center', alignItems: 'center', marginLeft: 8 },
   deleteIconButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FDEDEC', justifyContent: 'center', alignItems: 'center', marginLeft: 8 },
+  toast: { position: 'absolute', bottom: 105, left: 20, right: 90, backgroundColor: '#2C3E50', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10, elevation: 8 },
+  toastText: { color: '#FFF', fontSize: 13, fontWeight: '600' },
   fab: { 
     position: 'absolute', 
     bottom: 30, 
@@ -424,4 +530,4 @@ const styles = StyleSheet.create({
   cancelButtonText: { color: '#7F8C8D', fontWeight: 'bold' },
   saveButton: { backgroundColor: '#E74C3C' },
   saveButtonText: { color: '#FFF', fontWeight: 'bold' },
-});
+});

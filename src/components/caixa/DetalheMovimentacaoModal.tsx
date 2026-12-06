@@ -17,7 +17,9 @@ interface Props {
 
 const ORIGEM_TEXTO = {
   manual: 'Lançamento manual feito no Fluxo de Caixa.',
-  pedido: 'Recebimento registrado manualmente e vinculado a um Pedido.',
+  pedido: 'Entrada automática: o Pedido foi entregue e é considerado 100% pago (valor = total do pedido). Para estornar, desfaça a entrega do pedido.',
+  compra: 'Compra de insumo paga (saída efetiva). O consumo do estoque na entrega não gera outra saída.',
+  custo_fixo: 'Pagamento de custo fixo cadastrado, referente a um mês. O cadastro em Financeiro não é alterado.',
   encomenda: 'Vem do registro de recebimentos/devoluções da Encomenda (aparece só aqui, sem cópia).',
 } as const;
 

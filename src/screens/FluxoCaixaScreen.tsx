@@ -2,7 +2,11 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useCarregar } from '../hooks/useCarregar';
-import { LIMITE_FLUXO, listarFluxo, resumoFluxo, totaisFluxo } from '../services/fluxoCaixaService';
+import {
+  LIMITE_FLUXO, gerarEntradasPedidosEntregues, listarDespesasFixas, listarFluxo, listarPedidosEntreguesSemEntrada,
+  resumoFluxo, totaisFluxo,
+} from '../services/fluxoCaixaService';
+import { mensagemErro } from '../services/rpc';
 import { EstadoTela } from '../components/encomendas/EstadoTela';
 import { Banner, useAviso } from '../components/encomendas/Banner';
 import { E } from '../components/encomendas/estilos';
@@ -10,14 +14,18 @@ import { MovimentacaoModal, ModoMovimentacao } from '../components/caixa/Movimen
 import { AnularModal } from '../components/caixa/AnularModal';
 import { CampoData } from '../components/caixa/CampoData';
 import { DetalheMovimentacaoModal } from '../components/caixa/DetalheMovimentacaoModal';
+import { CompraInsumoModal } from '../components/caixa/CompraInsumoModal';
+import { PagarCustoFixoModal } from '../components/caixa/PagarCustoFixoModal';
+import { DespesasFixasCard } from '../components/caixa/DespesasFixasCard';
+import { PedidosSemEntradaCard } from '../components/caixa/PedidosSemEntradaCard';
 import {
   CATEGORIAS_FILTRO, COR_ORIGEM, PRESETS, PresetPeriodo, ROTULO_CATEGORIA, ROTULO_ORIGEM,
-  ehEstorno, formatarPeriodo, periodoPreset, rotuloMovimento, validarPeriodoPersonalizado,
+  competenciaDe, ehEstorno, formatarPeriodo, periodoPreset, rotuloMovimento, validarPeriodoPersonalizado,
 } from '../lib/fluxoCaixa';
 import { TEXTO_FLUXO } from '../lib/textosFinanceiros';
 import { formatarDataHora, rotuloForma } from '../lib/encomendas';
 import { formatarMoeda } from '../lib/custo';
-import { FiltroNatureza, FluxoItem } from '../types/fluxoCaixa';
+import { DespesaFixaMes, FiltroNatureza, FluxoItem } from '../types/fluxoCaixa';
 
 const NATUREZAS: { valor: FiltroNatureza; rotulo: string }[] = [
   { valor: 'todas', rotulo: 'Tudo' }, { valor: 'entrada', rotulo: 'Entradas' }, { valor: 'saida', rotulo: 'Saídas' },
@@ -45,6 +53,9 @@ export default function FluxoCaixaScreen({ navigation }: any) {
   const [natureza, setNatureza] = useState<FiltroNatureza>('todas');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [novo, setNovo] = useState<ModoMovimentacao | null>(null);
+  const [compra, setCompra] = useState(false);
+  const [mesFixas, setMesFixas] = useState<Date>(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+  const [pagarFixo, setPagarFixo] = useState<DespesaFixaMes | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [detalhe, setDetalhe] = useState<FluxoItem | null>(null);
   const [anular, setAnular] = useState<FluxoItem | null>(null);
@@ -54,11 +65,14 @@ export default function FluxoCaixaScreen({ navigation }: any) {
 
   const carregar = useCallback(async () => {
     const filtro = { inicio: periodo.inicio, fim: periodo.fim, natureza, categoria };
-    const [lista, resumo, filtrado] = await Promise.all([
+    // Os dois blocos abaixo dependem das migrations 08/09: se ainda não foram aplicadas, o resto da tela continua funcionando.
+    const [lista, resumo, filtrado, fixas, semEntrada] = await Promise.all([
       listarFluxo(filtro), resumoFluxo(periodo.inicio, periodo.fim), totaisFluxo(filtro),
+      listarDespesasFixas(competenciaDe(mesFixas)).catch(() => null),
+      listarPedidosEntreguesSemEntrada().catch(() => null),
     ]);
-    return { ...lista, resumo, filtrado };
-  }, [periodo.inicio, periodo.fim, natureza, categoria]);
+    return { ...lista, resumo, filtrado, fixas, semEntrada };
+  }, [periodo.inicio, periodo.fim, natureza, categoria, mesFixas]);
   const { dados, carregando, atualizando, erro, recarregar, puxar } = useCarregar(carregar);
 
   const aplicarPersonalizado = () => {
@@ -67,7 +81,14 @@ export default function FluxoCaixaScreen({ navigation }: any) {
     if (!e) setPersAplicado({ inicio: persIni, fim: persFim });
   };
 
-  const concluido = (msg: string) => { setNovo(null); setAnular(null); setDetalhe(null); mostrar(msg); recarregar(); };
+  const concluido = (msg: string) => { setNovo(null); setCompra(false); setPagarFixo(null); setAnular(null); setDetalhe(null); mostrar(msg); recarregar(); };
+  const mudarMes = (d: number) => setMesFixas(m => new Date(m.getFullYear(), m.getMonth() + d, 1));
+  const gerarEntradas = async () => {
+    try {
+      const g = await gerarEntradasPedidosEntregues();
+      concluido(`${g.gerados} entrada(s) gerada(s) (${formatarMoeda(g.valorTotal)}).${g.ignorados > 0 ? ` ${g.ignorados} pedido(s) ignorado(s) por não terem total_venda ou data de entrega.` : ''}`);
+    } catch (e) { mostrar(mensagemErro(e)); }
+  };
   const r = dados?.resumo;
   const jaAnulados = new Set((dados?.itens ?? []).filter(ehEstorno).map(x => x.registro_id));
 
@@ -111,10 +132,21 @@ export default function FluxoCaixaScreen({ navigation }: any) {
         <Text style={[E.textoSuave, { marginTop: 4 }]}>{TEXTO_FLUXO.formulaSaldo}</Text>
         {r ? (
           <Text style={[E.textoSuave, { marginTop: 2 }]}>
-            Entradas: manuais {formatarMoeda(r.entradas_manuais)} · pedidos {formatarMoeda(r.entradas_pedidos)} · encomendas {formatarMoeda(r.entradas_encomendas)}
+            Entradas: pedidos entregues {formatarMoeda(r.entradas_pedidos)} · encomendas {formatarMoeda(r.entradas_encomendas)} · manuais {formatarMoeda(r.entradas_manuais)}
+          </Text>
+        ) : null}
+        {r ? (
+          <Text style={[E.textoSuave, { marginTop: 2 }]}>
+            Saídas: compras de insumos {formatarMoeda(r.saidas_compras)} · custos fixos {formatarMoeda(r.saidas_custos_fixos)} · devoluções {formatarMoeda(r.saidas_encomendas)} · manuais {formatarMoeda(r.saidas_manuais)}
           </Text>
         ) : null}
         <View style={E.aviso}><Text style={E.avisoTexto}>{TEXTO_FLUXO.naoELucro}</Text></View>
+
+        {dados?.semEntrada && dados.semEntrada.length > 0 ? <PedidosSemEntradaCard itens={dados.semEntrada} onGerar={gerarEntradas} /> : null}
+        {dados?.fixas ? (
+          <DespesasFixasCard competencia={competenciaDe(mesFixas)} itens={dados.fixas}
+            onMesAnterior={() => mudarMes(-1)} onProximoMes={() => mudarMes(1)} onPagar={setPagarFixo} />
+        ) : null}
 
         {/* Filtros */}
         <View style={[E.chipRow, { marginTop: 12 }]}>
@@ -171,8 +203,16 @@ export default function FluxoCaixaScreen({ navigation }: any) {
 
       {menuAberto ? (
         <View style={{ position: 'absolute', right: 25, bottom: 100 }}>
-          {([['pedido', 'Recebimento de pedido', '#2980B9'], ['entrada', 'Entrada manual', '#27AE60'], ['saida', 'Saída manual', '#C0392B']] as const).map(([m, t, c]) => (
-            <TouchableOpacity key={m} style={[E.botao, { backgroundColor: c, marginBottom: 8 }]} onPress={() => { setMenuAberto(false); setNovo(m); }}>
+          {([['compra', 'Compra de insumos', '#D35400'], ['fixo', 'Pagar custo fixo', '#34495E'], ['entrada', 'Entrada manual', '#27AE60'], ['saida', 'Saída manual', '#C0392B']] as const).map(([m, t, c]) => (
+            <TouchableOpacity key={m} style={[E.botao, { backgroundColor: c, marginBottom: 8 }]}
+              onPress={() => {
+                setMenuAberto(false);
+                if (m === 'compra') setCompra(true);
+                else if (m === 'fixo') mostrar(dados?.fixas?.some(x => x.situacao === 'pendente')
+                  ? 'Toque em "Pagar" ao lado do custo, no cartão "Despesas fixas do mês".'
+                  : 'Não há custo fixo pendente neste mês. Cadastre custos em Financeiro ou mude o mês no cartão "Despesas fixas do mês".');
+                else setNovo(m);
+              }}>
               <Text style={E.botaoTexto}>{t}</Text>
             </TouchableOpacity>
           ))}
@@ -186,6 +226,8 @@ export default function FluxoCaixaScreen({ navigation }: any) {
         onAnular={i => { setDetalhe(null); setAnular(i); }}
         onVerEncomenda={id => { setDetalhe(null); navigation.navigate('EncomendaDetalhe', { id }); }} />
       <MovimentacaoModal modo={novo} onFechar={() => setNovo(null)} onConcluido={concluido} />
+      <CompraInsumoModal visivel={compra} onFechar={() => setCompra(false)} onConcluido={concluido} />
+      <PagarCustoFixoModal custo={pagarFixo} competencia={competenciaDe(mesFixas)} onFechar={() => setPagarFixo(null)} onConcluido={concluido} />
       <AnularModal item={anular} onFechar={() => setAnular(null)} onConcluido={concluido} />
     </View>
   );
