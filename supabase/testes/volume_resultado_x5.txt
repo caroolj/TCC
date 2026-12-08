@@ -1,0 +1,13 @@
+consulta                                                    mediana máx (ms)
+dre_periodo, 1 mês                                            694.7    921.3
+dre_periodo, 1 ano                                            797.2    977.9
+dre_periodo, 3 anos                                          1329.6   1657.8
+faturamento_periodo, 1 ano, por mês                           134.8    195.2
+faturamento_periodo, 3 anos, por dia                          270.1    301.7
+insumos_giro, 1 ano                                             3.1      5.1
+fluxo_caixa_resumo, 1 mês                                      64.0     84.8
+fluxo_caixa_resumo, 3 anos                                    192.0    288.9
+fluxo_caixa_totais, 1 ano                                     148.2    154.0
+despesas_fixas_mes                                              0.8      1.6
+lista do Fluxo de Caixa (50 últimos, vw_fluxo_caixa)          111.0    127.3
+lista do Fluxo de Caixa, 1 mês (vw_fluxo_caixa)                29.0     29.4
