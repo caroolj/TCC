@@ -1,0 +1,114 @@
+ordem,objeto,detalhe
+8,funcao:dre_periodo,"p_inicio date, p_fim date | security_definer=false | menciona_encomendas=true | usa_total_venda=true"
+1,tabela:custos_fixos,col 01 id uuid not null default gen_random_uuid()
+1,tabela:custos_fixos,col 02 user_id uuid not null default auth.uid()
+1,tabela:custos_fixos,col 03 nome text not null
+1,tabela:custos_fixos,col 04 categoria text not null
+1,tabela:custos_fixos,"col 05 valor numeric(12,2) not null"
+1,tabela:custos_fixos,col 06 frequencia text not null default 'mensal'::text
+1,tabela:custos_fixos,col 07 created_at timestamp with time zone not null default now()
+2,tabela:custos_fixos,rls=true
+3,tabela:custos_fixos,"con custos_fixos_categoria_check CHECK ((categoria = ANY (ARRAY['agua'::text, 'luz'::text, 'gas'::text, 'aluguel'::text, 'pro_labore'::text, 'outros'::text])))"
+3,tabela:custos_fixos,con custos_fixos_frequencia_check CHECK ((frequencia = 'mensal'::text))
+3,tabela:custos_fixos,con custos_fixos_pkey PRIMARY KEY (id)
+3,tabela:custos_fixos,con custos_fixos_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+3,tabela:custos_fixos,con custos_fixos_valor_check CHECK ((valor >= (0)::numeric))
+4,tabela:custos_fixos,pol custos_fixos_delete_own cmd=d using((( SELECT auth.uid() AS uid) = user_id)) check()
+4,tabela:custos_fixos,pol custos_fixos_insert_own cmd=a using() check((( SELECT auth.uid() AS uid) = user_id))
+4,tabela:custos_fixos,pol custos_fixos_select_own cmd=r using((( SELECT auth.uid() AS uid) = user_id)) check()
+4,tabela:custos_fixos,pol custos_fixos_update_own cmd=w using((( SELECT auth.uid() AS uid) = user_id)) check((( SELECT auth.uid() AS uid) = user_id))
+6,tabela:custos_fixos,idx CREATE INDEX custos_fixos_user_idx ON public.custos_fixos USING btree (user_id)
+6,tabela:custos_fixos,idx CREATE UNIQUE INDEX custos_fixos_pkey ON public.custos_fixos USING btree (id)
+1,tabela:estoque,col 01 id uuid not null default gen_random_uuid()
+1,tabela:estoque,col 02 user_id uuid not null
+1,tabela:estoque,col 03 nome text not null
+1,tabela:estoque,"col 04 quantidade numeric(10,2) not null"
+1,tabela:estoque,col 05 unidade_medida text not null
+1,tabela:estoque,"col 06 preco_total numeric(10,2) not null"
+1,tabela:estoque,"col 07 estoque_minimo numeric(10,2) not null default 0"
+1,tabela:estoque,"col 08 created_at timestamp with time zone not null default timezone('utc'::text, now())"
+2,tabela:estoque,rls=true
+3,tabela:estoque,con estoque_pkey PRIMARY KEY (id)
+3,tabela:estoque,con estoque_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+4,tabela:estoque,pol Utilizadores podem apagar do próprio estoque cmd=d using((auth.uid() = user_id)) check()
+4,tabela:estoque,pol Utilizadores podem atualizar o próprio estoque cmd=w using((auth.uid() = user_id)) check()
+4,tabela:estoque,pol Utilizadores podem inserir no próprio estoque cmd=a using() check((auth.uid() = user_id))
+4,tabela:estoque,pol Utilizadores podem ver o próprio estoque cmd=r using((auth.uid() = user_id)) check()
+6,tabela:estoque,idx CREATE UNIQUE INDEX estoque_pkey ON public.estoque USING btree (id)
+1,tabela:pedido_itens,col 01 id uuid not null default gen_random_uuid()
+1,tabela:pedido_itens,col 02 user_id uuid not null default auth.uid()
+1,tabela:pedido_itens,col 03 pedido_id uuid not null
+1,tabela:pedido_itens,col 04 receita_id uuid not null
+1,tabela:pedido_itens,col 05 quantidade integer not null default 1
+1,tabela:pedido_itens,"col 06 preco_unitario numeric(10,2) not null default 0.00"
+1,tabela:pedido_itens,"col 07 created_at timestamp with time zone not null default timezone('utc'::text, now())"
+1,tabela:pedido_itens,col 08 subtotal numeric not null default 0
+2,tabela:pedido_itens,rls=true
+3,tabela:pedido_itens,con pedido_itens_pedido_id_fkey FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+3,tabela:pedido_itens,con pedido_itens_pkey PRIMARY KEY (id)
+3,tabela:pedido_itens,con pedido_itens_receita_id_fkey FOREIGN KEY (receita_id) REFERENCES receitas(id)
+3,tabela:pedido_itens,con pedido_itens_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+4,tabela:pedido_itens,pol Usuária gerencia próprios itens de pedido cmd=* using((auth.uid() = user_id)) check()
+6,tabela:pedido_itens,idx CREATE UNIQUE INDEX pedido_itens_pkey ON public.pedido_itens USING btree (id)
+1,tabela:pedidos,col 01 id uuid not null default gen_random_uuid()
+1,tabela:pedidos,col 02 user_id uuid not null default auth.uid()
+1,tabela:pedidos,col 03 cliente_nome text not null
+1,tabela:pedidos,col 04 cliente_telefone text
+1,tabela:pedidos,col 05 endereco_entrega text
+1,tabela:pedidos,col 06 tipo_entrega text not null default 'retirada'::text
+1,tabela:pedidos,col 08 status_pagamento text not null default 'pendente'::text
+1,tabela:pedidos,col 09 status_pedido text not null default 'agendado'::text
+1,tabela:pedidos,"col 10 valor_total numeric(10,2) not null default 0.00"
+1,tabela:pedidos,col 11 observacoes text
+1,tabela:pedidos,"col 12 created_at timestamp with time zone not null default timezone('utc'::text, now())"
+1,tabela:pedidos,col 13 total_venda numeric default 0
+1,tabela:pedidos,col 14 data_entrega text
+1,tabela:pedidos,col 15 contato text
+1,tabela:pedidos,col 16 forma_entrega text
+1,tabela:pedidos,col 17 status text default 'recebido'::text
+1,tabela:pedidos,col 18 entregue_em timestamp with time zone
+1,tabela:pedidos,col 19 entrega_em timestamp with time zone
+2,tabela:pedidos,rls=true
+3,tabela:pedidos,con pedidos_pkey PRIMARY KEY (id)
+3,tabela:pedidos,"con pedidos_status_check CHECK ((status = ANY (ARRAY['recebido'::text, 'confirmado'::text, 'em_producao'::text, 'pronto_entrega'::text, 'entregue'::text, 'cancelado'::text])))"
+3,tabela:pedidos,con pedidos_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+4,tabela:pedidos,pol Usuária gerencia próprios pedidos cmd=* using((auth.uid() = user_id)) check()
+5,tabela:pedidos,trg trg_pedidos_apos_status
+5,tabela:pedidos,trg trg_pedidos_entregue_em
+5,tabela:pedidos,trg trg_pedidos_status_transicao
+6,tabela:pedidos,"idx CREATE INDEX pedidos_user_status_idx ON public.pedidos USING btree (user_id, status)"
+6,tabela:pedidos,idx CREATE UNIQUE INDEX pedidos_pkey ON public.pedidos USING btree (id)
+1,tabela:receita_ingredientes,col 01 id uuid not null default gen_random_uuid()
+1,tabela:receita_ingredientes,col 02 receita_id uuid not null
+1,tabela:receita_ingredientes,col 03 estoque_id uuid not null
+1,tabela:receita_ingredientes,"col 05 created_at timestamp with time zone not null default timezone('utc'::text, now())"
+1,tabela:receita_ingredientes,col 06 quantidade numeric not null default 0
+1,tabela:receita_ingredientes,col 07 unidade text not null default 'g'::text
+1,tabela:receita_ingredientes,col 08 user_id uuid
+2,tabela:receita_ingredientes,rls=true
+3,tabela:receita_ingredientes,con receita_ingredientes_estoque_id_fkey FOREIGN KEY (estoque_id) REFERENCES estoque(id) ON DELETE RESTRICT
+3,tabela:receita_ingredientes,con receita_ingredientes_pkey PRIMARY KEY (id)
+3,tabela:receita_ingredientes,con receita_ingredientes_receita_id_fkey FOREIGN KEY (receita_id) REFERENCES receitas(id) ON DELETE CASCADE
+3,tabela:receita_ingredientes,con receita_ingredientes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+4,tabela:receita_ingredientes,"pol Usuários podem gerenciar ingredientes das suas receitas cmd=* using((receita_id IN ( SELECT receitas.id
+   FROM receitas
+  WHERE (receitas.user_id = auth.uid())))) check()"
+6,tabela:receita_ingredientes,idx CREATE UNIQUE INDEX receita_ingredientes_pkey ON public.receita_ingredientes USING btree (id)
+1,tabela:receitas,col 01 id uuid not null default gen_random_uuid()
+1,tabela:receitas,col 02 user_id uuid not null
+1,tabela:receitas,col 03 nome text not null
+1,tabela:receitas,col 04 rendimento numeric default 1
+1,tabela:receitas,col 05 custo_operacional numeric default 0
+1,tabela:receitas,col 06 margem_lucro numeric default 0
+1,tabela:receitas,col 07 preco_sugerido numeric default 0
+1,tabela:receitas,"col 08 created_at timestamp with time zone not null default timezone('utc'::text, now())"
+1,tabela:receitas,col 09 preco_venda numeric not null default 0
+2,tabela:receitas,rls=true
+3,tabela:receitas,con receitas_pkey PRIMARY KEY (id)
+3,tabela:receitas,con receitas_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+4,tabela:receitas,pol Usuários podem atualizar suas próprias receitas cmd=w using((auth.uid() = user_id)) check()
+4,tabela:receitas,pol Usuários podem deletar suas próprias receitas cmd=d using((auth.uid() = user_id)) check()
+4,tabela:receitas,pol Usuários podem inserir suas próprias receitas cmd=a using() check((auth.uid() = user_id))
+4,tabela:receitas,pol Usuários podem ver suas próprias receitas cmd=r using((auth.uid() = user_id)) check()
+6,tabela:receitas,idx CREATE UNIQUE INDEX receitas_pkey ON public.receitas USING btree (id)
+7,view:vw_custo_receita,md5 d757ec17455fb4e0d8a582196f797720

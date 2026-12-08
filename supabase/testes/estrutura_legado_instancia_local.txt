@@ -1,0 +1,90 @@
+8 | funcao:dre_periodo | p_inicio date, p_fim date | security_definer=false | menciona_encomendas=true | usa_total_venda=true
+1 | tabela:custos_fixos | col 01 id uuid not null default gen_random_uuid()
+1 | tabela:custos_fixos | col 02 user_id uuid not null default auth.uid()
+1 | tabela:custos_fixos | col 03 nome text
+1 | tabela:custos_fixos | col 04 categoria text
+1 | tabela:custos_fixos | col 05 valor numeric
+1 | tabela:custos_fixos | col 06 frequencia text default 'mensal'::text
+1 | tabela:custos_fixos | col 07 created_at timestamp with time zone default now()
+2 | tabela:custos_fixos | rls=true
+3 | tabela:custos_fixos | con custos_fixos_categoria_check CHECK ((categoria = ANY (ARRAY['agua'::text, 'luz'::text, 'gas'::text, 'aluguel'::text, 'pro_labore'::text, 'outros'::text])))
+3 | tabela:custos_fixos | con custos_fixos_frequencia_check CHECK ((frequencia = 'mensal'::text))
+3 | tabela:custos_fixos | con custos_fixos_pkey PRIMARY KEY (id)
+3 | tabela:custos_fixos | con custos_fixos_valor_check CHECK ((valor >= (0)::numeric))
+4 | tabela:custos_fixos | pol own_all cmd=* using((( SELECT auth.uid() AS uid) = user_id)) check((( SELECT auth.uid() AS uid) = user_id))
+6 | tabela:custos_fixos | idx CREATE UNIQUE INDEX custos_fixos_pkey ON public.custos_fixos USING btree (id)
+1 | tabela:estoque | col 01 id uuid not null default gen_random_uuid()
+1 | tabela:estoque | col 02 user_id uuid not null default auth.uid()
+1 | tabela:estoque | col 03 nome text
+1 | tabela:estoque | col 04 quantidade numeric
+1 | tabela:estoque | col 05 unidade_medida text
+1 | tabela:estoque | col 06 preco_total numeric
+1 | tabela:estoque | col 07 estoque_minimo numeric
+1 | tabela:estoque | col 08 created_at timestamp with time zone default now()
+2 | tabela:estoque | rls=true
+3 | tabela:estoque | con estoque_pkey PRIMARY KEY (id)
+4 | tabela:estoque | pol own_all cmd=* using((( SELECT auth.uid() AS uid) = user_id)) check((( SELECT auth.uid() AS uid) = user_id))
+6 | tabela:estoque | idx CREATE UNIQUE INDEX estoque_pkey ON public.estoque USING btree (id)
+1 | tabela:pedido_itens | col 01 id uuid not null default gen_random_uuid()
+1 | tabela:pedido_itens | col 02 pedido_id uuid
+1 | tabela:pedido_itens | col 03 receita_id uuid
+1 | tabela:pedido_itens | col 04 quantidade numeric
+1 | tabela:pedido_itens | col 05 preco_unitario numeric
+1 | tabela:pedido_itens | col 06 user_id uuid
+2 | tabela:pedido_itens | rls=true
+3 | tabela:pedido_itens | con pedido_itens_pedido_id_fkey FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+3 | tabela:pedido_itens | con pedido_itens_pkey PRIMARY KEY (id)
+4 | tabela:pedido_itens | pol own_all cmd=* using((( SELECT auth.uid() AS uid) = user_id)) check((( SELECT auth.uid() AS uid) = user_id))
+6 | tabela:pedido_itens | idx CREATE UNIQUE INDEX pedido_itens_pkey ON public.pedido_itens USING btree (id)
+1 | tabela:pedidos | col 01 id uuid not null default gen_random_uuid()
+1 | tabela:pedidos | col 02 user_id uuid not null default auth.uid()
+1 | tabela:pedidos | col 03 cliente_nome text
+1 | tabela:pedidos | col 04 cliente_telefone text
+1 | tabela:pedidos | col 05 endereco_entrega text
+1 | tabela:pedidos | col 06 tipo_entrega text
+1 | tabela:pedidos | col 07 status_pagamento text
+1 | tabela:pedidos | col 08 status_pedido text
+1 | tabela:pedidos | col 09 valor_total numeric
+1 | tabela:pedidos | col 10 observacoes text
+1 | tabela:pedidos | col 11 created_at timestamp with time zone default now()
+1 | tabela:pedidos | col 12 total_venda numeric
+1 | tabela:pedidos | col 13 data_entrega text
+1 | tabela:pedidos | col 14 contato text
+1 | tabela:pedidos | col 15 forma_entrega text
+1 | tabela:pedidos | col 16 status text
+1 | tabela:pedidos | col 17 entregue_em timestamp with time zone
+1 | tabela:pedidos | col 18 entrega_em timestamp with time zone
+2 | tabela:pedidos | rls=true
+3 | tabela:pedidos | con pedidos_pkey PRIMARY KEY (id)
+4 | tabela:pedidos | pol own_all cmd=* using((( SELECT auth.uid() AS uid) = user_id)) check((( SELECT auth.uid() AS uid) = user_id))
+5 | tabela:pedidos | trg pedidos_set_entregue_em_trg
+5 | tabela:pedidos | trg pedidos_validar_transicao_trg
+5 | tabela:pedidos | trg trg_pedidos_apos_status
+6 | tabela:pedidos | idx CREATE UNIQUE INDEX pedidos_pkey ON public.pedidos USING btree (id)
+1 | tabela:receita_ingredientes | col 01 id uuid not null default gen_random_uuid()
+1 | tabela:receita_ingredientes | col 02 receita_id uuid
+1 | tabela:receita_ingredientes | col 03 estoque_id uuid
+1 | tabela:receita_ingredientes | col 04 created_at timestamp with time zone default now()
+1 | tabela:receita_ingredientes | col 05 quantidade numeric
+1 | tabela:receita_ingredientes | col 06 unidade text
+1 | tabela:receita_ingredientes | col 07 user_id uuid
+2 | tabela:receita_ingredientes | rls=true
+3 | tabela:receita_ingredientes | con receita_ingredientes_estoque_id_fkey FOREIGN KEY (estoque_id) REFERENCES estoque(id)
+3 | tabela:receita_ingredientes | con receita_ingredientes_pkey PRIMARY KEY (id)
+3 | tabela:receita_ingredientes | con receita_ingredientes_receita_id_fkey FOREIGN KEY (receita_id) REFERENCES receitas(id)
+4 | tabela:receita_ingredientes | pol own_all cmd=* using((( SELECT auth.uid() AS uid) = user_id)) check((( SELECT auth.uid() AS uid) = user_id))
+6 | tabela:receita_ingredientes | idx CREATE UNIQUE INDEX receita_ingredientes_pkey ON public.receita_ingredientes USING btree (id)
+1 | tabela:receitas | col 01 id uuid not null default gen_random_uuid()
+1 | tabela:receitas | col 02 user_id uuid not null default auth.uid()
+1 | tabela:receitas | col 03 nome text
+1 | tabela:receitas | col 04 rendimento numeric
+1 | tabela:receitas | col 05 custo_operacional numeric
+1 | tabela:receitas | col 06 margem_lucro numeric
+1 | tabela:receitas | col 07 preco_sugerido numeric
+1 | tabela:receitas | col 08 created_at timestamp with time zone default now()
+1 | tabela:receitas | col 09 preco_venda numeric
+2 | tabela:receitas | rls=true
+3 | tabela:receitas | con receitas_pkey PRIMARY KEY (id)
+4 | tabela:receitas | pol own_all cmd=* using((( SELECT auth.uid() AS uid) = user_id)) check((( SELECT auth.uid() AS uid) = user_id))
+6 | tabela:receitas | idx CREATE UNIQUE INDEX receitas_pkey ON public.receitas USING btree (id)
+7 | view:vw_custo_receita | md5 ddd47c7bc88fab654e99934ec7a7c016
