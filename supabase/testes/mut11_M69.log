@@ -11,7 +11,7 @@ PASS 1g embalagem: categoria 'embalagens' aceita
 == H2 Idempotência e concorrência
 PASS 2 mesma chave: devolve a mesma saída, sem novo insumo nem nova saída 
 PASS 2b mesma chave com valor diferente é recusada (sem criar insumo) 
-FAIL 2c 15 corridas de duas chamadas simultâneas com a mesma chave: sempre 1 insumo e 1 saída, sem erro -> [(5, [(0, ['eb047e0f-2a66-4747-bad6-e5acd1037b96'], ''), (3, [], 'ERROR:  duplicate key value violates unique constraint "mov_caixa_chave_uk"\nDETAIL:  Key (user_id, chave_idempotencia)=(4571eaf6-48c8-4cb8-93c5-bb92fab79d87, kp5) already exists.\nCONTEXT:  SQL statement "insert into public.movimenta
+FAIL 2c 15 corridas de duas chamadas simultâneas com a mesma chave: sempre 1 insumo e 1 saída, sem erro -> [(0, [(3, [], 'ERROR:  duplicate key value violates unique constraint "mov_caixa_chave_uk"\nDETAIL:  Key (user_id, chave_idempotencia)=(4f2ead90-875d-4a9f-a246-3563655cc2e7, kp0) already exists.\nCONTEXT:  SQL statement "insert into public.movimentacoes_caixa\n    (id, user_id, natureza, valor, data
 
 == H3 Validações e atomicidade (nada pela metade)
 PASS 3 nome vazio: recusado 
@@ -50,4 +50,3 @@ PASS 8c revoga de public/anon e concede só a authenticated
 PASS 8d nome 'Lucro Líquido Real' ausente 
 
 TOTAL 34  PASS 33  FAIL 1
-(log do mutante M69 após a melhoria do teste 2c)

@@ -69,4 +69,9 @@ PASS 14c sem ALTER FUNCTION e sem tocar em triggers/policies/views (só substitu
 PASS 14d nenhum uso de total_venda/valor_total de Encomenda (Encomenda não tem esses campos) 
 PASS 14e nome 'Lucro Líquido Real' ausente 
 
-TOTAL 42  PASS 36  FAIL 6
+== G15 Defesa em profundidade: o DRE não depende só da restrição do banco nem só do RLS
+PASS 15 com a restrição retirada, encomenda não entregue (mesmo com entregue_em) fica fora do faturamento do DRE: 0.00|0 
+PASS 15b a transação foi desfeita: a restrição voltou e a encomenda continua sem entregue_em 
+PASS 16 sem RLS (conexão de superusuário) e com a identidade de R, o DRE soma só as encomendas de R: 100.00|1 (e não 170.00|2) 
+
+TOTAL 45  PASS 39  FAIL 6

@@ -217,3 +217,49 @@ rec("14c", "sem ALTER FUNCTION e sem tocar em triggers/policies/views (só subst
 rec("14d", "nenhum uso de total_venda/valor_total de Encomenda (Encomenda não tem esses campos)",
     "encomendas.total" not in codigo and "e.total_venda" not in codigo and "e.valor_total" not in codigo)
 rec("14e", "nome 'Lucro Líquido Real' ausente", not re.search(r"l[uú]cro\s+l[ií]quido\s+real", sql10, re.I))
+
+# ====================================================================
+group("G15 Defesa em profundidade: o DRE não depende só da restrição do banco nem só do RLS")
+def sessao(sql):
+    """uma única sessão psql (para testes que precisam de várias instruções na mesma transação, com ROLLBACK ao final)"""
+    p = subprocess.run(PSQL, input=sql, capture_output=True, text=True)
+    return p.returncode, [l for l in p.stdout.strip().split("\n") if l != ""], p.stderr
+
+# 15 (mutantes M40 e M52): a restrição encomendas_entregue_ck só admite entregue_em com status entregue. Dentro de uma
+# transação desfeita ao final, a restrição é retirada e uma encomenda NÃO entregue recebe entregue_em; o DRE deve ignorá-la.
+Q = newuser("g_q@t"); cQ = cliente(Q, "Cli Q"); rQ = rcp(Q)
+e15 = encr(Q, cQ, [("Bolo", 1, 100, rQ)])   # aguardando confirmação: não entregue
+claimsQ = json.dumps({"sub": Q, "role": "authenticated"})
+rc15, out15, err15 = sessao(f"""begin;
+set local session_replication_role = replica;
+alter table encomendas drop constraint encomendas_entregue_ck;
+update encomendas set entregue_em='2027-03-05 10:00-03' where id='{e15}';
+set local session_replication_role = origin;
+set local role authenticated;
+\\o /dev/null
+select set_config('request.jwt.claims','{claimsQ}',true);
+\\o
+select faturamento||'|'||pedidos_pagos from dre_periodo('2027-03-01','2027-03-31');
+rollback;""")
+rec("15", "com a restrição retirada, encomenda não entregue (mesmo com entregue_em) fica fora do faturamento do DRE: 0.00|0",
+    rc15 == 0 and out15 == ["0.00|0"], (rc15, out15, err15.strip()[:200]))
+rec("15b", "a transação foi desfeita: a restrição voltou e a encomenda continua sem entregue_em",
+    val(None, "select count(*) from pg_constraint where conname='encomendas_entregue_ck'") == "1"
+    and val(None, f"select entregue_em is null from encomendas where id='{e15}'") == "t")
+
+# 16 (mutante M46): a função é SECURITY INVOKER e o RLS já filtra por usuário; o filtro explícito user_id = auth.uid() é a
+# segunda barreira. Executada por uma conexão que ignora o RLS (superusuário), com a identidade do usuário R, a função
+# deve somar só as encomendas de R, e não as de S.
+R = newuser("g_r@t"); cR = cliente(R, "Cli R"); rR = rcp(R)
+S = newuser("g_s@t"); cS = cliente(S, "Cli S"); rS = rcp(S)
+e16r = encr(R, cR, [("Bolo", 1, 100, rR)]); entregar_enc(R, e16r); quando(e16r, "2027-03-10 10:00-03")
+e16s = encr(S, cS, [("Bolo", 1, 70, rS)]); entregar_enc(S, e16s); quando(e16s, "2027-03-10 11:00-03")
+claimsR = json.dumps({"sub": R, "role": "authenticated"})
+rc16, out16, err16 = sessao(f"""begin;
+\\o /dev/null
+select set_config('request.jwt.claims','{claimsR}',true);
+\\o
+select faturamento||'|'||pedidos_pagos from dre_periodo('2027-03-01','2027-03-31');
+rollback;""")
+rec("16", "sem RLS (conexão de superusuário) e com a identidade de R, o DRE soma só as encomendas de R: 100.00|1 (e não 170.00|2)",
+    rc16 == 0 and out16 == ["100.00|1"], (rc16, out16, err16.strip()[:200]))
