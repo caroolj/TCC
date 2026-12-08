@@ -1,0 +1,140 @@
+[
+  {
+    "tabela": "clientes",
+    "gatilho": "trg_clientes_a_user_id",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "clientes",
+    "gatilho": "trg_clientes_b_arquivamento",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "clientes",
+    "gatilho": "trg_clientes_b_arquivamento",
+    "evento": "INSERT",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "devolucoes",
+    "gatilho": "trg_devolucoes_ins",
+    "evento": "INSERT",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "devolucoes",
+    "gatilho": "trg_devolucoes_upd",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "encomenda_historico",
+    "gatilho": "trg_historico_imutavel",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "encomenda_itens",
+    "gatilho": "trg_encomenda_itens_valida",
+    "evento": "DELETE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "encomenda_itens",
+    "gatilho": "trg_encomenda_itens_valida",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "encomenda_itens",
+    "gatilho": "trg_encomenda_itens_valida",
+    "evento": "INSERT",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "encomendas",
+    "gatilho": "trg_encomendas_apos_status",
+    "evento": "UPDATE",
+    "momento": "AFTER"
+  },
+  {
+    "tabela": "encomendas",
+    "gatilho": "trg_encomendas_protege",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "estoque_movimentacoes",
+    "gatilho": "trg_estoque_mov_protege",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "eventos_entrega",
+    "gatilho": "trg_eventos_entrega_protege",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "movimentacoes_caixa",
+    "gatilho": "trg_mov_caixa_ins",
+    "evento": "INSERT",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "movimentacoes_caixa",
+    "gatilho": "trg_mov_caixa_upd",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "pagamentos",
+    "gatilho": "trg_pagamentos_anul",
+    "evento": "UPDATE",
+    "momento": "AFTER"
+  },
+  {
+    "tabela": "pagamentos",
+    "gatilho": "trg_pagamentos_ins",
+    "evento": "INSERT",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "pagamentos",
+    "gatilho": "trg_pagamentos_upd",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "pedidos",
+    "gatilho": "trg_pedidos_apos_status",
+    "evento": "INSERT",
+    "momento": "AFTER"
+  },
+  {
+    "tabela": "pedidos",
+    "gatilho": "trg_pedidos_apos_status",
+    "evento": "UPDATE",
+    "momento": "AFTER"
+  },
+  {
+    "tabela": "pedidos",
+    "gatilho": "trg_pedidos_entregue_em",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "pedidos",
+    "gatilho": "trg_pedidos_entregue_em",
+    "evento": "INSERT",
+    "momento": "BEFORE"
+  },
+  {
+    "tabela": "pedidos",
+    "gatilho": "trg_pedidos_status_transicao",
+    "evento": "UPDATE",
+    "momento": "BEFORE"
+  }
+]
