@@ -148,10 +148,10 @@ export default function FinanceiroScreen() {
               </Text>
             </View>
             <Text style={styles.sub}>
-              {dre.pedidos_entregues} entrega(s) concluída(s) (pedidos e encomendas)
+              {dre.pedidos_pagos} entrega(s) concluída(s) (pedidos e encomendas)
               {dre.margem_liquida != null ? ` • margem estimada ${dre.margem_liquida.toFixed(1)}%` : ''}
             </Text>
-            {dre.pedidos_entregues === 0 && (
+            {dre.pedidos_pagos === 0 && (
               <Text style={styles.aviso}>Nenhum pedido ou encomenda entregue neste período.</Text>
             )}
           </>
@@ -207,7 +207,7 @@ export default function FinanceiroScreen() {
         refreshing={isLoading}
         onRefresh={refrescar}
         ListEmptyComponent={
-          !isLoading ? <Text style={styles.empty}>Nenhum custo cadastrado.</Text> : null
+          !isLoading ? <Text style={styles.empty}>Nenhum custo cadastrado.</Text> : undefined
         }
         renderItem={({ item }) => (
           <View style={styles.row}>

@@ -20,11 +20,15 @@ export const LUCRO_ESTIMADO = {
 } as const;
 
 export const TEXTO_FLUXO = {
-  subtitulo: 'Somente dinheiro que realmente foi recebido ou pago.',
-  entradas: 'Entradas efetivas',
-  saidas: 'Saídas efetivas',
+  subtitulo: 'Dinheiro recebido ou pago. A entrada de um pedido entregue é presumida: o app lança o valor total na entrega.',
+  entradas: 'Entradas',
+  saidas: 'Saídas',
   saldo: 'Saldo do período',
-  formulaSaldo: 'Saldo do período = entradas efetivas − saídas efetivas.',
+  formulaSaldo: 'Saldo do período = entradas − saídas.',
+  avisoPresumida:
+    'Atenção: ao marcar um pedido como entregue, o app lança a entrada de 100% do total_venda, sem confirmar o recebimento (entrada presumida). Nas encomendas, só entram os recebimentos registrados.',
+  rotuloPedidosPresumidos: 'pedidos entregues (presumidas)',
+  rotuloEncomendasRecebidas: 'encomendas (recebidas)',
   naoELucro:
-    'O saldo do período é o dinheiro que realmente entrou e saiu. Ele não é o Lucro Estimado, que é calculado à parte no Financeiro, com base em pedidos e encomendas entregues e custos estimados.',
+    'O saldo do período soma as entradas lançadas (parte delas presumida) e as saídas pagas. Ele não é o Lucro Estimado, que é calculado à parte no Financeiro, com base em pedidos e encomendas entregues e custos estimados.',
 } as const;

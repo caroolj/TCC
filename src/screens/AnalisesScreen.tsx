@@ -107,7 +107,7 @@ export default function AnalisesScreen() {
       >
         <View style={styles.header}>
           <Text style={styles.titulo}>Análises 📊</Text>
-          <Text style={styles.subtitulo}>Considera apenas pedidos entregues.</Text>
+          <Text style={styles.subtitulo}>Considera os pedidos e as encomendas entregues.</Text>
         </View>
 
         {/* Seletor de visão */}
@@ -143,7 +143,7 @@ export default function AnalisesScreen() {
               <View style={styles.indicadores}>
                 <View style={styles.indicador}>
                   <Text style={styles.indicadorValor}>{totalPedidos}</Text>
-                  <Text style={styles.indicadorRotulo}>pedidos entregues</Text>
+                  <Text style={styles.indicadorRotulo}>entregas</Text>
                 </View>
                 <View style={styles.indicador}>
                   <Text style={styles.indicadorValor}>{formatarMoeda(ticketMedio)}</Text>
@@ -185,7 +185,7 @@ export default function AnalisesScreen() {
         {/* Insumos de maior giro */}
         <View style={styles.card}>
           <Text style={styles.cardRotulo}>Insumos de maior giro • {descricaoVisao}</Text>
-          <Text style={styles.nota}>Ordenados pelo custo consumido nos pedidos entregues.</Text>
+          <Text style={styles.nota}>Ordenados pelo custo consumido nos pedidos e nas encomendas entregues.</Text>
 
           {ins.isLoading ? (
             <ActivityIndicator color="#E74C3C" style={{ marginVertical: 30 }} />

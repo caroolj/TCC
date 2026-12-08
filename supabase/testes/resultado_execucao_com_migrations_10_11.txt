@@ -659,7 +659,7 @@ PASS 1g embalagem: categoria 'embalagens' aceita
 == H2 Idempotência e concorrência
 PASS 2 mesma chave: devolve a mesma saída, sem novo insumo nem nova saída 
 PASS 2b mesma chave com valor diferente é recusada (sem criar insumo) 
-PASS 2c duas chamadas simultâneas com a mesma chave: 1 insumo e 1 saída 
+PASS 2c 15 corridas de duas chamadas simultâneas com a mesma chave: sempre 1 insumo e 1 saída, sem erro 
 
 == H3 Validações e atomicidade (nada pela metade)
 PASS 3 nome vazio: recusado 

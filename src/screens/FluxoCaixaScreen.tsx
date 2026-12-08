@@ -130,9 +130,10 @@ export default function FluxoCaixaScreen({ navigation }: any) {
           <Indicador titulo={TEXTO_FLUXO.saldo} valor={r ? formatarMoeda(r.saldo) : '—'} cor={r && r.saldo < 0 ? '#C0392B' : '#2C3E50'} icone="wallet-outline" />
         </View>
         <Text style={[E.textoSuave, { marginTop: 4 }]}>{TEXTO_FLUXO.formulaSaldo}</Text>
+        <Text style={[E.textoSuave, { marginTop: 2 }]}>{TEXTO_FLUXO.avisoPresumida}</Text>
         {r ? (
           <Text style={[E.textoSuave, { marginTop: 2 }]}>
-            Entradas: pedidos entregues {formatarMoeda(r.entradas_pedidos)} · encomendas {formatarMoeda(r.entradas_encomendas)} · manuais {formatarMoeda(r.entradas_manuais)}
+            Entradas: {TEXTO_FLUXO.rotuloPedidosPresumidos} {formatarMoeda(r.entradas_pedidos)} · {TEXTO_FLUXO.rotuloEncomendasRecebidas} {formatarMoeda(r.entradas_encomendas)} · manuais {formatarMoeda(r.entradas_manuais)}
           </Text>
         ) : null}
         {r ? (

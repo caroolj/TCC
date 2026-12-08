@@ -13,8 +13,8 @@ PASS P12 formatarPeriodo
 PASS R1 entradas e saídas manuais registradas (5 lançamentos)
 PASS I1 indicadores (hoje): entradas 100, saídas 0, saldo 100
 PASS I2 indicadores (7dias): entradas 150, saídas 30, saldo 120
-PASS I3 indicadores (mes): entradas 100, saídas 30, saldo 70
-PASS I4 indicadores (mesAnterior): entradas 250, saídas 10, saldo 240
+PASS I3 indicadores (mes): entradas 150, saídas 30, saldo 120
+PASS I4 indicadores (mesAnterior): entradas 200, saídas 10, saldo 190
 PASS I5 período personalizado (há 6 dias até ontem) exclui hoje
 PASS I6 saldo = entradas − saídas em todos os períodos
 PASS I7 indicadores atualizam após registrar (+25 entradas, saldo +25)
@@ -26,7 +26,7 @@ PASS S1 outro usuário vê indicadores e histórico zerados
 PASS X1 rótulo oficial é "Lucro Estimado"
 PASS X2 textos oficiais não contêm "Lucro Líquido Real" nem "lucro real"
 PASS X3 deixam claro: estimativa, fichas técnicas/estoque, custos fixos, não é caixa
-PASS X4 Fluxo de Caixa usa "Entradas efetivas", "Saídas efetivas" e "Saldo do período"
+PASS X4 Fluxo de Caixa usa "Entradas", "Saídas" e "Saldo do período" e avisa que a entrada de pedido entregue é presumida
 PASS X5 aviso do Fluxo diz que o saldo não é o Lucro Estimado
 PASS X6 nenhuma referência a "Lucro Líquido Real" no app e nas migrations entregues
 

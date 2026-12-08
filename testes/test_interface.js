@@ -83,7 +83,7 @@ const meioDia = iso => `${iso}T12:00:00-03:00`;
   T('X1', 'rótulo oficial é "Lucro Estimado"', tx.ROTULO_LUCRO_ESTIMADO === 'Lucro Estimado');
   T('X2', 'textos oficiais não contêm "Lucro Líquido Real" nem "lucro real"', !/l(i|í)quido real|lucro real/i.test(todos));
   T('X3', 'deixam claro: estimativa, fichas técnicas/estoque, custos fixos, não é caixa', /estimativa/i.test(todos) && /fichas técnicas/.test(todos) && /custos fixos/i.test(todos) && /saldo disponível em caixa/.test(todos) && /Fluxo de Caixa/.test(todos));
-  T('X4', 'Fluxo de Caixa usa "Entradas efetivas", "Saídas efetivas" e "Saldo do período"', tx.TEXTO_FLUXO.entradas === 'Entradas efetivas' && tx.TEXTO_FLUXO.saidas === 'Saídas efetivas' && tx.TEXTO_FLUXO.saldo === 'Saldo do período' && /entradas efetivas − saídas efetivas/.test(tx.TEXTO_FLUXO.formulaSaldo));
+  T('X4', 'Fluxo de Caixa usa "Entradas", "Saídas" e "Saldo do período" e avisa que a entrada de pedido entregue é presumida', tx.TEXTO_FLUXO.entradas === 'Entradas' && tx.TEXTO_FLUXO.saidas === 'Saídas' && tx.TEXTO_FLUXO.saldo === 'Saldo do período' && /entradas − saídas/.test(tx.TEXTO_FLUXO.formulaSaldo) && /presumida/.test(tx.TEXTO_FLUXO.avisoPresumida) && /presumidas/.test(tx.TEXTO_FLUXO.rotuloPedidosPresumidos));
   T('X5', 'aviso do Fluxo diz que o saldo não é o Lucro Estimado', /não é o Lucro Estimado/.test(tx.TEXTO_FLUXO.naoELucro));
 
   // ---------- varredura: nenhuma referência ativa nos arquivos entregues ----------

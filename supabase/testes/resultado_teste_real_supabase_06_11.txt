@@ -1,0 +1,9 @@
+Execução de supabase/teste_real_supabase_06_11.sql no SQL Editor do Supabase real do projeto
+Data: 08/12/2026
+Mensagem retornada (o erro P0001 é o rollback proposital do script, que desfaz todos os dados de teste):
+
+Failed to run sql query: ERROR:  P0001: OK: 23 verificações aprovadas (tudo desfeito)
+CONTEXT:  PL/pgSQL function inline_code_block line 129 at RAISE
+
+Resultado: 23 de 23 verificações aprovadas. Nenhum dado foi gravado.
+Não coberto por este script: impressão digital do esquema no Supabase real; cenários V10, V11, V12, V21 e V22.

@@ -29,10 +29,17 @@ mid2 = val(A, novo(A, chave="k1"))
 rec("2", "mesma chave: devolve a mesma saída, sem novo insumo nem nova saída", mid2 == mid and nest(A) == "2" and nmov(A, "and origem='compra'") == "2", (mid2, nest(A)))
 expect_fail("2b", "mesma chave com valor diferente é recusada (sem criar insumo)", A, novo(A, v=99, chave="k1"), "chave")
 nA = nest(A)
-rs = par([lambda: as_(A, novo(A, "Paralelo", chave="kp")), lambda: as_(A, novo(A, "Paralelo", chave="kp"))])
-rec("2c", "duas chamadas simultâneas com a mesma chave: 1 insumo e 1 saída",
-    val(None, f"select count(*) from estoque where user_id='{A}' and nome='Paralelo'") == "1"
-    and val(None, f"select count(*) from movimentacoes_caixa where user_id='{A}' and chave_idempotencia='kp'") == "1" and all(x[0] == 0 for x in rs), rs)
+# Uma única corrida pode não se sobrepor e deixar passar a ausência da trava (mutante M69). Por isso a verificação
+# repete a corrida 15 vezes, com chaves e nomes diferentes; todas devem terminar com 1 insumo, 1 saída e nenhum erro.
+falhas_2c = []
+for i_2c in range(15):
+    nome_2c, chave_2c = f"Paralelo{i_2c}", f"kp{i_2c}"
+    rs = par([lambda: as_(A, novo(A, nome_2c, chave=chave_2c)), lambda: as_(A, novo(A, nome_2c, chave=chave_2c))])
+    ok_2c = (val(None, f"select count(*) from estoque where user_id='{A}' and nome='{nome_2c}'") == "1"
+             and val(None, f"select count(*) from movimentacoes_caixa where user_id='{A}' and chave_idempotencia='{chave_2c}'") == "1"
+             and all(x[0] == 0 for x in rs))
+    if not ok_2c: falhas_2c.append((i_2c, rs))
+rec("2c", "15 corridas de duas chamadas simultâneas com a mesma chave: sempre 1 insumo e 1 saída, sem erro", not falhas_2c, falhas_2c[:1])
 
 group("H3 Validações e atomicidade (nada pela metade)")
 B = newuser("h_b@t")
